@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   Card,
   CardContent,
@@ -41,7 +41,40 @@ import {
   CheckCircle2,
   Circle,
   Loader2,
+  ArrowRight,
+  Sparkles,
+  Calendar,
 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useAppStore } from '@/stores/app'
+import { cn } from '@/lib/utils'
+import { motion, useMotionValue, useTransform, animate } from 'framer-motion'
+
+// --- Count-Up Animation Hook ---
+function useCountUp(target: number, duration: number = 1200, decimals: number = 0) {
+  const [displayValue, setDisplayValue] = useState(0)
+  const motionVal = useMotionValue(0)
+  const frameRef = useRef<number>()
+
+  useEffect(() => {
+    const controls = animate(motionVal, target, {
+      duration: duration / 1000,
+      ease: 'easeOut',
+    })
+
+    const unsubscribe = motionVal.on('change', (v) => {
+      setDisplayValue(Number(v.toFixed(decimals)))
+    })
+
+    return () => {
+      controls.stop()
+      unsubscribe()
+      if (frameRef.current) cancelAnimationFrame(frameRef.current)
+    }
+  }, [motionVal, target, duration, decimals])
+
+  return displayValue
+}
 
 // --- Mock Data ---
 
@@ -107,32 +140,160 @@ const recentQuizAttempts = [
   { id: 5, quiz: 'OS Concepts Quiz', score: 67, total: 100, date: '2025-01-05', status: 'passed' },
 ]
 
-// --- Components ---
+// --- Sparkline Component ---
+function Sparkline({ data, color = 'currentColor', width = 48, height = 24 }: {
+  data: number[]
+  color?: string
+  width?: number
+  height?: number
+}) {
+  const max = Math.max(...data)
+  const min = Math.min(...data)
+  const range = max - min || 1
+
+  const points = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * width
+    const y = height - ((v - min) / range) * (height - 4) - 2
+    return `${x},${y}`
+  }).join(' ')
+
+  return (
+    <svg width={width} height={height} className="shrink-0">
+      <polyline
+        points={points}
+        fill="none"
+        stroke={color}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+// --- Stat Card Component ---
+const statCards = [
+  {
+    title: 'Total Materials',
+    rawValue: statsData.totalMaterials,
+    displayValue: () => statsData.totalMaterials,
+    decimals: 0,
+    subtitle: `${statsData.completedMaterials} done · ${statsData.pendingMaterials} pending`,
+    icon: BookOpen,
+    borderColor: 'border-l-emerald-500',
+    iconColor: 'text-emerald-500',
+    trend: 'up' as const,
+    trendValue: '+12%',
+    sparkline: [60, 75, 80, 90, 100, 110, 120, 128],
+    sparkColor: 'oklch(0.646 0.222 41.116)',
+  },
+  {
+    title: 'Study Time This Week',
+    rawValue: statsData.studyTimeThisWeek,
+    displayValue: () => statsData.studyTimeThisWeek,
+    decimals: 1,
+    subtitle: '3.5h more than last week',
+    icon: Clock,
+    borderColor: 'border-l-amber-500',
+    iconColor: 'text-amber-500',
+    trend: 'up' as const,
+    trendValue: '+23%',
+    sparkline: [10, 12, 14, 13, 15, 16, 17.5, 18.5],
+    sparkColor: 'oklch(0.769 0.188 70.08)',
+  },
+  {
+    title: 'Quiz Average',
+    rawValue: statsData.quizAverageScore,
+    displayValue: () => statsData.quizAverageScore,
+    decimals: 1,
+    subtitle: 'Across 12 quizzes',
+    icon: Target,
+    borderColor: 'border-l-teal-500',
+    iconColor: 'text-teal-500',
+    trend: 'up' as const,
+    trendValue: '+5.2%',
+    sparkline: [65, 68, 70, 72, 74, 75, 77, 78.4],
+    sparkColor: 'oklch(0.6 0.118 184.704)',
+  },
+  {
+    title: 'Current Streak',
+    rawValue: statsData.currentStreak,
+    displayValue: () => statsData.currentStreak,
+    decimals: 0,
+    subtitle: 'Personal best: 18 days',
+    icon: Flame,
+    borderColor: 'border-l-rose-500',
+    iconColor: 'text-rose-500',
+    trend: 'neutral' as const,
+    trendValue: '0%',
+    sparkline: [5, 8, 10, 7, 9, 11, 10, 12],
+    sparkColor: 'oklch(0.577 0.245 27.325)',
+  },
+]
 
 function StatCard({
   title,
-  value,
+  rawValue,
+  decimals,
   subtitle,
   icon: Icon,
+  borderColor,
+  iconColor,
   trend,
+  trendValue,
+  sparkline,
+  sparkColor,
+  suffix = '',
 }: {
   title: string
-  value: string | number
+  rawValue: number
+  decimals: number
   subtitle: string
   icon: React.ComponentType<{ className?: string }>
-  trend?: 'up' | 'down' | 'neutral'
+  borderColor: string
+  iconColor: string
+  trend: 'up' | 'down' | 'neutral'
+  trendValue: string
+  sparkline: number[]
+  sparkColor: string
+  suffix?: string
 }) {
+  const animatedValue = useCountUp(rawValue, 1400, decimals)
+
   return (
-    <Card>
+    <Card className={cn('border-l-4', borderColor)}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className="text-muted-foreground h-4 w-4" />
+        <div className={cn('h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center', iconColor)}>
+          <Icon className="h-4.5 w-4.5" />
+        </div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        <div className="flex items-center gap-1 pt-1">
-          {trend === 'up' && <TrendingUp className="h-3 w-3 text-emerald-500" />}
-          {trend === 'down' && <TrendingDown className="h-3 w-3 text-red-500" />}
+        <div className="flex items-end justify-between">
+          <div className="text-2xl font-bold tabular-nums">
+            {animatedValue}{suffix}
+          </div>
+          <Sparkline data={sparkline} color={sparkColor} />
+        </div>
+        <div className="flex items-center gap-1.5 pt-1.5">
+          {trend === 'up' && (
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              <TrendingUp className="h-3 w-3" />
+              {trendValue}
+            </span>
+          )}
+          {trend === 'down' && (
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-red-600 dark:text-red-400">
+              <TrendingDown className="h-3 w-3" />
+              {trendValue}
+            </span>
+          )}
+          {trend === 'neutral' && (
+            <span className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground">
+              <span className="h-3 w-3 flex items-center justify-center text-[10px]">—</span>
+              {trendValue}
+            </span>
+          )}
           <p className="text-xs text-muted-foreground">{subtitle}</p>
         </div>
       </CardContent>
@@ -140,39 +301,110 @@ function StatCard({
   )
 }
 
+// --- Donut Center Label ---
+function DonutCenterLabel({ percentage }: { percentage: number }) {
+  const animatedPct = useCountUp(percentage, 1600, 0)
+
+  return (
+    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div className="text-center">
+        <p className="text-3xl font-bold tabular-nums">{animatedPct}%</p>
+        <p className="text-[10px] text-muted-foreground font-medium">Complete</p>
+      </div>
+    </div>
+  )
+}
+
+function WelcomeBanner() {
+  const { setActivePage } = useAppStore()
+
+  const today = new Date()
+  const dateStr = today.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  })
+
+  const materialsToday = 5
+  const quizScore = '85%'
+  const streak = 12
+
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600 p-6 md:p-8 text-white">
+      {/* Decorative elements */}
+      <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/4 blur-2xl" />
+      <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/4 blur-2xl" />
+      <div className="absolute top-4 right-8 w-20 h-20 bg-white/5 rounded-2xl rotate-12" />
+      <div className="absolute bottom-6 right-24 w-12 h-12 bg-white/5 rounded-xl -rotate-12" />
+
+      <div className="relative z-10">
+        <div className="flex items-center gap-2 mb-2 text-white/80">
+          <Calendar className="w-4 h-4" />
+          <span className="text-sm">{dateStr}</span>
+        </div>
+
+        <h2 className="text-2xl md:text-3xl font-bold mb-2">
+          Welcome back, Rafiq! 👋
+        </h2>
+
+        <p className="text-white/85 text-sm md:text-base mb-6 max-w-lg">
+          You&apos;ve completed {materialsToday} materials today with a quiz score of {quizScore}.
+          Keep going — you&apos;re on a {streak}-day streak! 🔥
+        </p>
+
+        <div className="flex flex-wrap gap-3">
+          <Button
+            onClick={() => setActivePage('tutor')}
+            className="bg-white text-emerald-700 hover:bg-white/90 font-semibold shadow-lg shadow-emerald-900/20 transition-all hover:shadow-xl hover:scale-[1.02]"
+          >
+            Continue Studying
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setActivePage('digital-twin')}
+            className="bg-white/15 border-white/30 text-white hover:bg-white/25 hover:text-white backdrop-blur-sm transition-all hover:scale-[1.02]"
+          >
+            <Sparkles className="mr-2 h-4 w-4" />
+            View Recommendations
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function GrowthDashboard() {
+  const completionPercentage = Math.round((statsData.completedMaterials / statsData.totalMaterials) * 100)
+
   return (
     <div className="space-y-6">
+      {/* Welcome Banner */}
+      <WelcomeBanner />
+
       {/* Top Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Total Materials"
-          value={statsData.totalMaterials}
-          subtitle={`${statsData.completedMaterials} done · ${statsData.pendingMaterials} pending`}
-          icon={BookOpen}
-          trend="up"
-        />
-        <StatCard
-          title="Study Time This Week"
-          value={`${statsData.studyTimeThisWeek}h`}
-          subtitle="3.5h more than last week"
-          icon={Clock}
-          trend="up"
-        />
-        <StatCard
-          title="Quiz Average"
-          value={`${statsData.quizAverageScore}%`}
-          subtitle="Across 12 quizzes"
-          icon={Target}
-          trend="up"
-        />
-        <StatCard
-          title="Current Streak"
-          value={`${statsData.currentStreak} days`}
-          subtitle="Personal best: 18 days"
-          icon={Flame}
-          trend="neutral"
-        />
+        {statCards.map((card) => {
+          const Icon = card.icon
+          return (
+            <StatCard
+              key={card.title}
+              title={card.title}
+              rawValue={card.rawValue}
+              decimals={card.decimals}
+              subtitle={card.subtitle}
+              icon={card.icon}
+              borderColor={card.borderColor}
+              iconColor={card.iconColor}
+              trend={card.trend}
+              trendValue={card.trendValue}
+              sparkline={card.sparkline}
+              sparkColor={card.sparkColor}
+              suffix={card.decimals > 0 ? 'h' : ''}
+            />
+          )
+        })}
       </div>
 
       {/* Charts Row: Pie + Area */}
@@ -184,27 +416,30 @@ export default function GrowthDashboard() {
             <CardDescription>Completion breakdown across all courses</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={materialStatusConfig} className="mx-auto aspect-square max-h-[250px]">
-              <PieChart>
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Pie
-                  data={materialStatusData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={90}
-                  strokeWidth={2}
-                  stroke="oklch(1 0 0)"
-                >
-                  {materialStatusData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.fill} />
-                  ))}
-                </Pie>
-                <ChartLegend content={<ChartLegendContent nameKey="name" />} />
-              </PieChart>
-            </ChartContainer>
+            <div className="relative">
+              <ChartContainer config={materialStatusConfig} className="mx-auto aspect-square max-h-[250px]">
+                <PieChart>
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Pie
+                    data={materialStatusData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={90}
+                    strokeWidth={2}
+                    stroke="oklch(1 0 0)"
+                  >
+                    {materialStatusData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Pie>
+                  <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+                </PieChart>
+              </ChartContainer>
+              <DonutCenterLabel percentage={completionPercentage} />
+            </div>
             <div className="mt-3 flex justify-center gap-4 text-sm">
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5" style={{ color: 'oklch(0.646 0.222 41.116)' }} />
@@ -306,7 +541,7 @@ export default function GrowthDashboard() {
                 <Bar
                   dataKey="hours"
                   fill="oklch(0.646 0.222 41.116)"
-                  radius={[4, 4, 0, 0]}
+                  radius={[6, 6, 0, 0]}
                   maxBarSize={40}
                 />
               </BarChart>
@@ -322,7 +557,7 @@ export default function GrowthDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {recentQuizAttempts.map((quiz, index) => (
+              {recentQuizAttempts.map((quiz) => (
                 <div key={quiz.id} className="flex items-center gap-4">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
                     {quiz.date.slice(5)}
