@@ -213,7 +213,7 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
       <Separator className="mx-3" />
 
       {/* Navigation */}
-      <ScrollArea className="flex-1 px-3 py-3">
+      <ScrollArea className="flex-1 min-h-0 px-3 py-3">
         <div className="space-y-5">
           {groups.map(group => (
             <div key={group}>
