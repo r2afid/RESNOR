@@ -25,7 +25,7 @@ import {
 import { useTheme } from 'next-themes'
 import {
   BarChart3, Bot, Brain, Flame, Bell, GraduationCap,
-  LineChart, Search, Shield, Sun, Moon, Menu,
+  LineChart, Search, Shield, Sun, Moon, Menu, AlertTriangle,
   Activity, Trophy, Sparkles,
   BookOpen, Target, Zap, LayoutDashboard,
   CheckCheck, CheckCircle2, MessageSquare, Award, Star,
@@ -233,8 +233,7 @@ function QuickStats() {
 
 // --- Sidebar Content ---
 function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () => void; showTooltips?: boolean }) {
-  const { activePage, setActivePage } = useAppStore()
-  const { currentUser, setCurrentUser } = useAppStore()
+  const { activePage, setActivePage, currentUser, setCurrentUser } = useAppStore()
   const { logout } = useAuthStore()
   const { theme, setTheme } = useTheme()
 
@@ -637,8 +636,8 @@ function MobileTabBar() {
 function NotificationBell() {
   const { setActivePage, currentUser } = useAppStore()
   const isTeacher = currentUser?.role === 'teacher'
-  const initialNotifs = isTeacher ? mockTeacherNotifications : mockStudentNotifications
-  const [notifications, setNotifications] = useState(initialNotifs)
+  const defaultNotifs = isTeacher ? mockTeacherNotifications : mockStudentNotifications
+  const [notifications, setNotifications] = useState(defaultNotifs)
   const unreadCount = notifications.filter(n => !n.read).length
 
   const markAsRead = useCallback((id: string) => {

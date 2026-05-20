@@ -34,6 +34,7 @@ interface AppState {
     email: string
     role: 'student' | 'teacher'
     avatar?: string
+    studentId?: string | null
   } | null
   setCurrentUser: (user: AppState['currentUser']) => void
 }

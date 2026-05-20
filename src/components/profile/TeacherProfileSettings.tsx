@@ -15,7 +15,6 @@ import {
   Clock,
   Bell,
   Moon,
-  Sun,
   Star,
   Lock,
   Download,
