@@ -12,6 +12,9 @@ export type PageKey =
   | 'notifications' 
   | 'teacher' 
   | 'wellbeing'
+  | 'pomodoro'
+  | 'leaderboard'
+  | 'notes'
 
 interface AppState {
   activePage: PageKey

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo, useCallback } from 'react'
+import { motion } from 'framer-motion'
 import {
   Card,
   CardContent,
@@ -37,6 +38,7 @@ import {
   ArrowDownRight,
   Minus,
   SlidersHorizontal,
+  GraduationCap,
 } from 'lucide-react'
 
 // --- Types ---
@@ -58,6 +60,51 @@ const digitalTwinConfig = {
   projected: { label: 'Projected CGPA', color: 'oklch(0.646 0.222 41.116)' },
   baseline: { label: 'Baseline CGPA', color: 'oklch(0.828 0.189 84.429)' },
 } satisfies ChartConfig
+
+// Preset scenarios for scenario comparison
+interface ScenarioPreset {
+  id: string
+  label: string
+  emoji: string
+  description: string
+  params: SimulationParams
+}
+
+const SCENARIO_PRESETS: ScenarioPreset[] = [
+  {
+    id: 'conservative',
+    label: 'Conservative',
+    emoji: '🐢',
+    description: 'Lower hours, moderate targets',
+    params: {
+      weeklyHours: 8,
+      quizTarget: 65,
+      consistency: 50,
+      engagement: 40,
+      breakFreq: 5,
+    },
+  },
+  {
+    id: 'current',
+    label: 'Current',
+    emoji: '⚡',
+    description: 'Your current slider values',
+    params: {} as SimulationParams,
+  },
+  {
+    id: 'ambitious',
+    label: 'Ambitious',
+    emoji: '🚀',
+    description: 'Higher hours, aggressive targets',
+    params: {
+      weeklyHours: 30,
+      quizTarget: 95,
+      consistency: 95,
+      engagement: 90,
+      breakFreq: 3,
+    },
+  },
+]
 
 // --- Helpers ---
 
@@ -111,6 +158,8 @@ interface SliderConfig {
   icon: React.ComponentType<{ className?: string }>
   unit?: string
   description: string
+  // Impact: positive means higher is better
+  impact: 'positive' | 'neutral'
 }
 
 const sliderConfigs: SliderConfig[] = [
@@ -124,6 +173,7 @@ const sliderConfigs: SliderConfig[] = [
     icon: Clock,
     unit: 'hrs',
     description: 'Total hours spent studying per week',
+    impact: 'positive',
   },
   {
     key: 'quizTarget',
@@ -135,6 +185,7 @@ const sliderConfigs: SliderConfig[] = [
     icon: Target,
     unit: '%',
     description: 'Target average score for upcoming quizzes',
+    impact: 'positive',
   },
   {
     key: 'consistency',
@@ -146,6 +197,7 @@ const sliderConfigs: SliderConfig[] = [
     icon: Activity,
     unit: '%',
     description: 'How regularly you maintain your study schedule',
+    impact: 'positive',
   },
   {
     key: 'engagement',
@@ -157,6 +209,7 @@ const sliderConfigs: SliderConfig[] = [
     icon: Zap,
     unit: '%',
     description: 'Level of active participation in learning activities',
+    impact: 'positive',
   },
   {
     key: 'breakFreq',
@@ -167,6 +220,7 @@ const sliderConfigs: SliderConfig[] = [
     defaultValue: 3,
     icon: Coffee,
     description: 'Number of study breaks per session (optimal: 3-5)',
+    impact: 'neutral',
   },
 ]
 
@@ -180,13 +234,22 @@ export default function DigitalTwin() {
     engagement: 65,
     breakFreq: 3,
   })
+  const [activeScenario, setActiveScenario] = useState<string>('current')
 
   const handleSliderChange = useCallback(
     (key: keyof SimulationParams, value: number[]) => {
       setParams((prev) => ({ ...prev, [key]: value[0] }))
+      setActiveScenario('current')
     },
     []
   )
+
+  const handlePresetClick = useCallback((preset: ScenarioPreset) => {
+    setActiveScenario(preset.id)
+    if (preset.id !== 'current') {
+      setParams({ ...preset.params })
+    }
+  }, [])
 
   const projectedCGPA = useMemo(() => computeProjectedCGPA(params), [params])
   const finalBaselineCGPA = useMemo(() => BASELINE_CGPA + 0.08, [])
@@ -226,6 +289,19 @@ export default function DigitalTwin() {
     return 'text-red-600 dark:text-red-400'
   }, [projectedCGPA])
 
+  // Gradient background for CGPA card based on projection
+  const cgpaCardGradient = useMemo(() => {
+    if (projectedCGPA >= 3.5) return 'bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20'
+    if (projectedCGPA >= 3.0) return 'bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950/30 dark:to-yellow-950/20'
+    return 'bg-gradient-to-br from-red-50 to-rose-50 dark:from-red-950/30 dark:to-rose-950/20'
+  }, [projectedCGPA])
+
+  const cgpaCardBorder = useMemo(() => {
+    if (projectedCGPA >= 3.5) return 'border-emerald-200 dark:border-emerald-800/50'
+    if (projectedCGPA >= 3.0) return 'border-amber-200 dark:border-amber-800/50'
+    return 'border-red-200 dark:border-red-800/50'
+  }, [projectedCGPA])
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -243,6 +319,12 @@ export default function DigitalTwin() {
           <CardContent className="space-y-6">
             {sliderConfigs.map((config) => {
               const Icon = config.icon
+              const value = params[config.key]
+              const percentage = ((value - config.min) / (config.max - config.min)) * 100
+              const trackColor = config.impact === 'positive'
+                ? 'bg-emerald-500'
+                : 'bg-amber-500'
+
               return (
                 <div key={config.key} className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -251,7 +333,7 @@ export default function DigitalTwin() {
                       {config.label}
                     </div>
                     <span className="text-sm font-mono font-semibold tabular-nums">
-                      {params[config.key]}
+                      {value}
                       {config.unit && (
                         <span className="text-muted-foreground font-normal">
                           {config.unit}
@@ -259,13 +341,18 @@ export default function DigitalTwin() {
                       )}
                     </span>
                   </div>
-                  <Slider
-                    min={config.min}
-                    max={config.max}
-                    step={config.step}
-                    value={[params[config.key]]}
-                    onValueChange={(value) => handleSliderChange(config.key, value)}
-                  />
+                  {/* Custom slider with colored track */}
+                  <div className="relative">
+                    <div className="absolute top-1/2 -translate-y-1/2 left-0 h-1.5 rounded-full pointer-events-none" style={{ width: `${percentage}%`, backgroundColor: config.impact === 'positive' ? '#10b981' : '#f59e0b' }} />
+                    <Slider
+                      min={config.min}
+                      max={config.max}
+                      step={config.step}
+                      value={[value]}
+                      onValueChange={(v) => handleSliderChange(config.key, v)}
+                      className="relative z-10 [&_[role=slider]]:shadow-[0_0_8px_rgba(16,185,129,0.4)] [&_[role=slider]]:hover:shadow-[0_0_12px_rgba(16,185,129,0.6)] [&_[role=slider]]:active:shadow-[0_0_16px_rgba(16,185,129,0.8)]"
+                    />
+                  </div>
                   <p className="text-xs text-muted-foreground">{config.description}</p>
                 </div>
               )
@@ -325,17 +412,77 @@ export default function DigitalTwin() {
         </Card>
       </div>
 
+      {/* Scenario Comparison Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <GraduationCap className="h-4 w-4" />
+            Scenario Comparison
+          </CardTitle>
+          <CardDescription>
+            Click a preset to see how different strategies affect your CGPA projection
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-3">
+            {SCENARIO_PRESETS.map((preset) => {
+              const isActive = activeScenario === preset.id
+              const presetParams = preset.id === 'current' ? params : preset.params
+              const presetCGPA = computeProjectedCGPA(presetParams)
+
+              return (
+                <motion.button
+                  key={preset.id}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => handlePresetClick(preset)}
+                  className={`flex items-center gap-3 rounded-xl border-2 px-5 py-3 transition-all ${
+                    isActive
+                      ? 'border-primary bg-primary/5 shadow-sm'
+                      : 'border-border hover:border-primary/30 bg-background'
+                  }`}
+                >
+                  <span className="text-xl">{preset.emoji}</span>
+                  <div className="text-left">
+                    <div className="text-sm font-semibold">{preset.label}</div>
+                    <div className="text-xs text-muted-foreground">{preset.description}</div>
+                    <div className="mt-1 text-base font-bold tabular-nums">
+                      CGPA: {presetCGPA.toFixed(2)}
+                    </div>
+                  </div>
+                  {isActive && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="ml-2 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground"
+                    >
+                      <span className="text-xs">✓</span>
+                    </motion.div>
+                  )}
+                </motion.button>
+              )
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="sm:col-span-2 lg:col-span-2">
+        <Card className={`sm:col-span-2 lg:col-span-2 ${cgpaCardGradient} ${cgpaCardBorder}`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">Expected Final CGPA</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-4">
-              <span className={`text-5xl font-extrabold tabular-nums ${projectedColor}`}>
+              <motion.span
+                key={projectedCGPA.toFixed(2)}
+                initial={{ scale: 1.15 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                className={`text-5xl font-extrabold tabular-nums ${projectedColor}`}
+              >
                 {projectedCGPA.toFixed(2)}
-              </span>
+              </motion.span>
               <div>
                 <p className="text-sm text-muted-foreground">
                   out of 4.00

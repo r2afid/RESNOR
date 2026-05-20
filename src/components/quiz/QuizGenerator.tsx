@@ -1,15 +1,18 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LineChart,
   Line,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  Cell,
 } from 'recharts'
 import {
   CheckCircle2,
@@ -23,6 +26,8 @@ import {
   ChevronRight,
   ArrowLeft,
   Brain,
+  Check,
+  History,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -180,6 +185,58 @@ const chartConfig = {
   },
 }
 
+// Confetti particles for high score celebration
+function ConfettiEffect() {
+  const particles = useMemo(() => {
+    return Array.from({ length: 18 }, (_, i) => ({
+      id: i,
+      angle: (i / 18) * 360,
+      distance: 60 + Math.random() * 40,
+      size: 4 + Math.random() * 4,
+      delay: Math.random() * 0.3,
+      duration: 1.5 + Math.random() * 1,
+      color: [
+        'oklch(0.7 0.18 145)',
+        'oklch(0.75 0.15 80)',
+        'oklch(0.7 0.15 40)',
+        'oklch(0.65 0.2 25)',
+      ][i % 4],
+    }))
+  }, [])
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-visible">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          className="absolute rounded-sm"
+          style={{
+            width: p.size,
+            height: p.size,
+            backgroundColor: p.color,
+            top: '50%',
+            left: '50%',
+            transformOrigin: '0 0',
+          }}
+          initial={{ opacity: 0, x: 0, y: 0, scale: 0 }}
+          animate={{
+            opacity: [0, 1, 1, 0],
+            x: Math.cos((p.angle * Math.PI) / 180) * p.distance,
+            y: Math.sin((p.angle * Math.PI) / 180) * p.distance - 20,
+            scale: [0, 1.2, 1, 0.5],
+            rotate: [0, 180, 360],
+          }}
+          transition={{
+            duration: p.duration,
+            delay: p.delay,
+            ease: 'easeOut',
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
 // ── Component ────────────────────────────────────────────────────────────────
 
 export default function QuizGenerator() {
@@ -194,6 +251,7 @@ export default function QuizGenerator() {
   const [timeLeft, setTimeLeft] = useState(0)
   const [results, setResults] = useState<QuizResult[]>([])
   const [showReview, setShowReview] = useState(false)
+  const [answerFeedback, setAnswerFeedback] = useState<{ index: number; correct: boolean } | null>(null)
   const timeUpRef = useRef(false)
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -259,6 +317,7 @@ export default function QuizGenerator() {
     setQuestions(finalQuestions)
     setAnswers(new Array(finalQuestions.length).fill(null))
     setCurrentIndex(0)
+    setAnswerFeedback(null)
 
     // Set time based on difficulty and count
     const timePerQuestion = difficulty === 'easy' ? 30 : difficulty === 'medium' ? 45 : 60
@@ -272,6 +331,11 @@ export default function QuizGenerator() {
     const newAnswers = [...answers]
     newAnswers[currentIndex] = optionIndex
     setAnswers(newAnswers)
+
+    // Show brief feedback flash
+    const q = questions[currentIndex]
+    setAnswerFeedback({ index: currentIndex, correct: optionIndex === q.correctIndex })
+    setTimeout(() => setAnswerFeedback(null), 600)
   }
 
   const handleNextQuestion = () => {
@@ -288,6 +352,7 @@ export default function QuizGenerator() {
     setCurrentIndex(0)
     setAnswers([])
     setShowReview(false)
+    setAnswerFeedback(null)
   }
 
   // ── Computed ──────────────────────────────────────────────────────────────
@@ -296,6 +361,12 @@ export default function QuizGenerator() {
   const incorrectCount = results.filter((r) => r.selectedIndex !== null && !r.isCorrect).length
   const unansweredCount = results.filter((r) => r.selectedIndex === null).length
   const scorePercent = results.length > 0 ? Math.round((correctCount / results.length) * 100) : 0
+
+  // Score history including current score
+  const scoreHistory = useMemo(() => {
+    if (step !== 'results') return MOCK_HISTORY
+    return [...MOCK_HISTORY, { quiz: 'Now', score: scorePercent }].slice(-5)
+  }, [step, scorePercent])
 
   // Weak areas: topics with any wrong answers
   const weakAreas = results
@@ -348,26 +419,43 @@ export default function QuizGenerator() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {TOPICS.map((topic, index) => (
-              <motion.label
-                key={topic.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-all ${
-                  selectedTopics.includes(topic.id)
-                    ? 'border-primary bg-primary/5'
-                    : 'hover:border-primary/30 hover:bg-muted/50'
-                }`}
-              >
-                <Checkbox
-                  checked={selectedTopics.includes(topic.id)}
-                  onCheckedChange={() => toggleTopic(topic.id)}
-                />
-                <span className="text-lg">{topic.icon}</span>
-                <span className="text-sm font-medium">{topic.title}</span>
-              </motion.label>
-            ))}
+            {TOPICS.map((topic, index) => {
+              const isSelected = selectedTopics.includes(topic.id)
+              return (
+                <motion.label
+                  key={topic.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.05 }}
+                  className={`relative flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-all ${
+                    isSelected
+                      ? 'border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/20'
+                      : 'hover:border-primary/30 hover:bg-muted/50'
+                  } ${isSelected ? 'border-l-4 border-l-emerald-500' : ''}`}
+                >
+                  <Checkbox
+                    checked={isSelected}
+                    onCheckedChange={() => toggleTopic(topic.id)}
+                  />
+                  <span className="text-lg">{topic.icon}</span>
+                  <span className="text-sm font-medium">{topic.title}</span>
+                  {/* Check animation on selected */}
+                  <AnimatePresence>
+                    {isSelected && (
+                      <motion.div
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0, opacity: 0 }}
+                        transition={{ type: 'spring', stiffness: 300, damping: 15 }}
+                        className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-500"
+                      >
+                        <Check className="size-3 text-white" />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.label>
+              )
+            })}
           </div>
         </CardContent>
       </Card>
@@ -380,19 +468,27 @@ export default function QuizGenerator() {
           </CardHeader>
           <CardContent>
             <div className="flex gap-2">
-              {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => (
-                <Button
-                  key={d}
-                  variant={difficulty === d ? 'default' : 'outline'}
-                  className="flex-1 capitalize"
-                  onClick={() => setDifficulty(d)}
-                >
-                  {d === 'easy' && '🟢 '}
-                  {d === 'medium' && '🟡 '}
-                  {d === 'hard' && '🔴 '}
-                  {d}
-                </Button>
-              ))}
+              {(['easy', 'medium', 'hard'] as Difficulty[]).map((d) => {
+                const isActive = difficulty === d
+                return (
+                  <Button
+                    key={d}
+                    variant={isActive ? 'default' : 'outline'}
+                    className={`flex-1 capitalize ${
+                      isActive
+                        ? d === 'easy'
+                          ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white border-0 hover:from-emerald-600 hover:to-emerald-700'
+                          : d === 'medium'
+                            ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white border-0 hover:from-amber-600 hover:to-amber-700'
+                            : 'bg-gradient-to-r from-red-500 to-red-600 text-white border-0 hover:from-red-600 hover:to-red-700'
+                        : ''
+                    }`}
+                    onClick={() => setDifficulty(d)}
+                  >
+                    {d}
+                  </Button>
+                )
+              })}
             </div>
           </CardContent>
         </Card>
@@ -459,12 +555,27 @@ export default function QuizGenerator() {
             <Badge variant="outline" className="capitalize">
               {difficulty}
             </Badge>
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            {/* Timer with pulsing red border when < 30s */}
+            <motion.div
+              animate={timeLeft < 30 && step === 'active' ? {
+                boxShadow: [
+                  '0 0 0 0 rgba(239, 68, 68, 0)',
+                  '0 0 0 4px rgba(239, 68, 68, 0.3)',
+                  '0 0 0 0 rgba(239, 68, 68, 0)',
+                ],
+              } : {}}
+              transition={timeLeft < 30 ? {
+                duration: 1,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              } : {}}
+              className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-muted-foreground"
+            >
               <Clock className="size-4" />
-              <span className={`font-mono tabular-nums ${timeLeft < 30 ? 'text-destructive font-bold' : ''}`}>
+              <span className={`font-mono tabular-nums ${timeLeft < 30 ? 'text-red-500 font-bold' : ''}`}>
                 {formatTime(timeLeft)}
               </span>
-            </div>
+            </motion.div>
           </div>
         </div>
 
@@ -508,30 +619,76 @@ export default function QuizGenerator() {
                 <div className="space-y-3">
                   {q.options.map((option, optIdx) => {
                     const isSelected = answers[currentIndex] === optIdx
+                    const isFeedbackShowing = answerFeedback?.index === currentIndex
+                    const isCorrectOption = q.correctIndex === optIdx
+                    const isWrongSelection = isSelected && !isCorrectOption && isFeedbackShowing
+
                     return (
                       <motion.button
                         key={optIdx}
-                        whileHover={{ scale: 1.01 }}
-                        whileTap={{ scale: 0.99 }}
+                        whileHover={!isAnswered ? { scale: 1.01 } : {}}
+                        whileTap={!isAnswered ? { scale: 0.99 } : {}}
                         onClick={() => handleSelectAnswer(optIdx)}
-                        className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left text-sm transition-all ${
-                          isSelected
-                            ? 'border-primary bg-primary/10 text-foreground font-medium'
-                            : 'hover:border-primary/30 hover:bg-muted/50'
+                        className={`relative flex w-full items-center gap-3 rounded-lg border p-3 text-left text-sm transition-all overflow-hidden ${
+                          isFeedbackShowing && isCorrectOption
+                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 text-foreground font-medium'
+                            : isWrongSelection
+                              ? 'border-red-500 bg-red-50 dark:bg-red-950/20 text-foreground'
+                              : isSelected
+                                ? 'border-primary bg-primary/10 text-foreground font-medium'
+                                : 'hover:border-primary/30 hover:bg-muted/50'
                         }`}
                       >
+                        {/* Feedback flash overlay */}
+                        <AnimatePresence>
+                          {isFeedbackShowing && (isCorrectOption || isWrongSelection) && (
+                            <motion.div
+                              initial={{ opacity: 0.3 }}
+                              animate={{ opacity: 0 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.6 }}
+                              className={`absolute inset-0 ${
+                                isCorrectOption
+                                  ? 'bg-emerald-400/30'
+                                  : 'bg-red-400/30'
+                              }`}
+                            />
+                          )}
+                        </AnimatePresence>
                         <span
-                          className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
-                            isSelected
-                              ? 'border-primary bg-primary text-primary-foreground'
-                              : 'border-border text-muted-foreground'
+                          className={`relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                            isFeedbackShowing && isCorrectOption
+                              ? 'border-emerald-500 bg-emerald-500 text-white'
+                              : isWrongSelection
+                                ? 'border-red-500 bg-red-500 text-white'
+                                : isSelected
+                                  ? 'border-primary bg-primary text-primary-foreground'
+                                  : 'border-border text-muted-foreground'
                           }`}
                         >
                           {optionLabels[optIdx]}
                         </span>
-                        <span className="flex-1">{option}</span>
-                        {isSelected && (
-                          <CheckCircle2 className="size-5 text-primary shrink-0" />
+                        <span className="relative z-10 flex-1">{option}</span>
+                        {isFeedbackShowing && isCorrectOption && (
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            className="relative z-10"
+                          >
+                            <CheckCircle2 className="size-5 text-emerald-600 shrink-0" />
+                          </motion.div>
+                        )}
+                        {isFeedbackShowing && isWrongSelection && (
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            className="relative z-10"
+                          >
+                            <XCircle className="size-5 text-red-500 shrink-0" />
+                          </motion.div>
+                        )}
+                        {!isFeedbackShowing && isSelected && (
+                          <CheckCircle2 className="relative z-10 size-5 text-primary shrink-0" />
                         )}
                       </motion.button>
                     )
@@ -587,12 +744,14 @@ export default function QuizGenerator() {
     >
       {/* Score Display */}
       <Card className="text-center">
-        <CardContent className="pt-8 pb-8">
+        <CardContent className="relative pt-8 pb-8 overflow-visible">
+          {/* Confetti effect for high scores */}
+          {scorePercent >= 80 && <ConfettiEffect />}
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: 'spring', stiffness: 200, delay: 0.2 }}
-            className="mx-auto mb-4 flex size-28 items-center justify-center rounded-full"
+            className="mx-auto mb-4 relative flex size-28 items-center justify-center rounded-full"
             style={{
               background:
                 scorePercent >= 80
@@ -679,6 +838,55 @@ export default function QuizGenerator() {
           </CardContent>
         </Card>
       )}
+
+      {/* Score History - Mini Bar Chart */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <History className="size-5 text-primary" />
+            Score History
+          </CardTitle>
+          <CardDescription>Your quiz scores over the last {scoreHistory.length} attempts</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer config={chartConfig} className="h-[160px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={scoreHistory} barCategoryGap="20%">
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+                <XAxis
+                  dataKey="quiz"
+                  tick={{ fontSize: 12 }}
+                  className="fill-muted-foreground"
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  tick={{ fontSize: 12 }}
+                  className="fill-muted-foreground"
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Bar dataKey="score" radius={[6, 6, 0, 0]} maxBarSize={48}>
+                  {scoreHistory.map((entry, idx) => (
+                    <Cell
+                      key={`cell-${idx}`}
+                      fill={
+                        entry.score >= 80
+                          ? 'oklch(0.7 0.18 145)'
+                          : entry.score >= 60
+                            ? 'oklch(0.75 0.15 80)'
+                            : 'oklch(0.65 0.2 25)'
+                      }
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartContainer>
+        </CardContent>
+      </Card>
 
       {/* Improvement Trajectory Chart */}
       <Card>

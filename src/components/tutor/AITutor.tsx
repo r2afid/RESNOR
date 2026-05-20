@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import ReactMarkdown from 'react-markdown'
-import { Bot, Send, BookOpen, MessageSquare, List, Sparkles } from 'lucide-react'
+import { Bot, Send, BookOpen, MessageSquare, List, Sparkles, Clipboard, ClipboardCheck, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -27,6 +27,8 @@ interface Topic {
   description: string
   category: string
   content: string
+  progress: number // completion percentage 0-100
+  started: boolean
 }
 
 // ── Mock Data ────────────────────────────────────────────────────────────────
@@ -66,6 +68,8 @@ A **linked list** is a linear data structure where elements are stored in nodes.
 ### When to Use What?
 - Use **arrays** when you need fast random access and know the size ahead of time
 - Use **linked lists** when you need frequent insertions/deletions at arbitrary positions`,
+    progress: 85,
+    started: true,
   },
   {
     id: 'trees',
@@ -100,6 +104,8 @@ A BST maintains the property:
 - **In-order** (Left → Root → Right): Gives sorted output in BST
 - **Pre-order** (Root → Left → Right): Used for copying trees
 - **Post-order** (Left → Right → Root): Used for deletion`,
+    progress: 60,
+    started: true,
   },
   {
     id: 'sorting',
@@ -132,6 +138,8 @@ Builds a max-heap, then repeatedly extracts the maximum element.
 | Merge     | O(n lg n)| O(n lg n)| O(n lg n)| O(n) |
 | Quick     | O(n lg n)| O(n lg n)| O(n²)   | O(log n)|
 | Heap      | O(n lg n)| O(n lg n)| O(n lg n)| O(1)   |`,
+    progress: 40,
+    started: true,
   },
   {
     id: 'graph',
@@ -157,24 +165,14 @@ A **graph** G = (V, E) consists of vertices (nodes) and edges connecting them.
 ### BFS (Breadth-First Search)
 Uses a **queue**. Explores all neighbors at current depth before moving deeper.
 
-\`\`\`
-BFS(start):
-  queue ← [start]
-  visited ← {start}
-  while queue not empty:
-    node ← queue.dequeue()
-    for each neighbor of node:
-      if not visited:
-        visit(neighbor)
-        queue.enqueue(neighbor)
-\`\`\`
-
 ### DFS (Depth-First Search)
 Uses a **stack** (or recursion). Explores as deep as possible before backtracking.
 
 ### Shortest Path
 - **Dijkstra's** — Single source, non-negative weights, O((V + E) log V)
 - **Bellman-Ford** — Handles negative weights, O(VE)`,
+    progress: 20,
+    started: true,
   },
   {
     id: 'dp',
@@ -197,21 +195,9 @@ Dynamic Programming (DP) solves complex problems by breaking them into **overlap
 fib(n) = fib(n-1) + fib(n-2)
 Base: fib(0) = 0, fib(1) = 1
 \`\`\`
-Without DP: O(2^n) | With DP: O(n)
-
-### 0/1 Knapsack
-Given items with weight and value, maximize value without exceeding capacity.
-
-\`\`\`
-DP[i][w] = max(DP[i-1][w], DP[i-1][w-wt[i]] + val[i])
-\`\`\`
-
-### Longest Common Subsequence
-Find the longest subsequence common to two strings.
-
-### When to Use DP?
-1. **Overlapping subproblems** — Same subproblems solved repeatedly
-2. **Optimal substructure** — Optimal solution contains optimal solutions to subproblems`,
+Without DP: O(2^n) | With DP: O(n)`,
+    progress: 0,
+    started: false,
   },
   {
     id: 'hashing',
@@ -223,33 +209,18 @@ Find the longest subsequence common to two strings.
 ## What is a Hash Table?
 A hash table maps **keys** to **values** using a hash function for near O(1) average lookup.
 
-\`\`\`
-Key  →  hash(key)  →  index  →  value
-"abc" →   84729    →    3    →  "hello"
-\`\`\`
-
-## Hash Functions
-A good hash function:
-- **Deterministic** — Same input always gives same output
-- **Uniform distribution** — Minimizes collisions
-- **Efficient** — Fast to compute
-
 ## Collision Resolution
 1. **Chaining** — Each bucket holds a linked list
 2. **Open Addressing** — Probe for next available slot
-   - Linear Probing: next(i) = (i + 1) % size
-   - Quadratic Probing: next(i) = (i + c²) % size
-   - Double Hashing: next(i) = (i + h₂(key)) % size
 
 ## Time Complexity
 | Operation | Average | Worst |
 |-----------|---------|-------|
 | Search    | O(1)    | O(n)  |
 | Insert    | O(1)    | O(n)  |
-| Delete    | O(1)    | O(n)  |
-
-## Real-World Uses
-- Databases, caches, symbol tables, password storage`,
+| Delete    | O(1)    | O(n)  |`,
+    progress: 0,
+    started: false,
   },
   {
     id: 'recursion',
@@ -261,40 +232,18 @@ A good hash function:
 ## Recursion
 A function that calls itself to solve smaller instances of the same problem.
 
-### Structure
-\`\`\`
-function recursive(input):
-  if base_condition:
-    return base_value
-  return recursive(smaller_input)
-\`\`\`
-
 ### Classic Examples
 - **Factorial**: n! = n × (n-1)!
 - **Tower of Hanoi**: Move n disks using 3 pegs
 - **Tree Traversal**: Visit children recursively
 
 ## Backtracking
-A systematic way to explore all possible solutions by **building candidates incrementally** and abandoning partial solutions ("backtracking").
-
-### Template
-\`\`\`
-function backtrack(candidate):
-  if is_solution(candidate):
-    output(candidate)
-    return
-  for next_candidate in expand(candidate):
-    if is_valid(next_candidate):
-      place(next_candidate)
-      backtrack(next_candidate)
-      remove(next_candidate)  // backtrack
-\`\`\`
+A systematic way to explore all possible solutions by **building candidates incrementally** and abandoning partial solutions.
 
 ### Problems
-- N-Queens, Sudoku Solver, Subset generation, Permutations
-
-## Key Insight
-**Recursion** explores ONE path | **Backtracking** explores ALL paths`,
+- N-Queens, Sudoku Solver, Subset generation, Permutations`,
+    progress: 0,
+    started: false,
   },
   {
     id: 'complexity',
@@ -302,9 +251,6 @@ function backtrack(candidate):
     description: 'Analyzing algorithm efficiency and scalability',
     category: 'Fundamentals',
     content: `# Big-O Notation & Complexity Analysis
-
-## What is Big-O?
-Big-O describes the **upper bound** of an algorithm's growth rate as input size increases.
 
 ## Common Complexities (Fastest → Slowest)
 \`\`\`
@@ -314,25 +260,14 @@ O(n)       — Linear
 O(n log n) — Linearithmic
 O(n²)      — Quadratic
 O(2^n)     — Exponential
-O(n!)      — Factorial
 \`\`\`
-
-## Visual Growth Comparison
-For n = 1000:
-- O(1) → 1 operation
-- O(log n) → ~10 operations
-- O(n) → 1,000 operations
-- O(n log n) → ~10,000 operations
-- O(n²) → 1,000,000 operations
-- O(2^n) → more than atoms in the universe!
 
 ## Analysis Rules
 1. **Drop constants**: O(2n) = O(n)
 2. **Drop lower-order terms**: O(n² + n) = O(n²)
-3. **Different inputs → different variables**: Two arrays → O(a + b)
-
-## Space vs Time
-Always consider both **time complexity** (CPU) and **space complexity** (memory). Sometimes you trade one for the other.`,
+3. **Different inputs → different variables**: Two arrays → O(a + b)`,
+    progress: 0,
+    started: false,
   },
 ]
 
@@ -391,25 +326,16 @@ def solve(data):
 
 ## Real-World Applications
 
-### 🗂️ Everyday Life
+### Everyday Life
 - **Contact lists** on your phone use trees for fast lookup
 - **Auto-complete** uses tries (a special tree structure)
 - **GPS navigation** uses graph algorithms (Dijkstra's)
 
-### 💻 Technology
+### Technology
 - **Databases** use B-trees for indexing — that's why queries are fast
 - **Version control** (Git) uses a directed acyclic graph (DAG)
 - **Social networks** use graphs for friend recommendations
 - **Web browsers** use hash tables for caching
-
-### 🏥 Science & Medicine
-- **DNA sequencing** uses dynamic programming
-- **Drug discovery** uses graph algorithms for molecular analysis
-- **Medical imaging** uses tree structures for decision support
-
-### 💰 Finance
-- **Trading algorithms** use complex data structures
-- **Fraud detection** uses graph analysis for pattern finding
 
 The takeaway: every time you learn a data structure, you're learning a tool used by millions of systems worldwide!`,
 
@@ -417,30 +343,29 @@ The takeaway: every time you learn a data structure, you're learning a tool used
 
 ## Learning Roadmap
 
-### ✅ Current: *{topic}*
+### Current: *{topic}*
 You're here! Make sure you can:
 - Explain it to a friend
 - Solve 3+ practice problems
 - Identify when to use vs when not to
 
-### 📌 Next Up: Hash Tables
+### Next Up: Hash Tables
 Why? They're the most commonly asked topic in interviews. Master collision handling.
 
-### 🔮 Then: Graphs & BFS/DFS
+### Then: Graphs & BFS/DFS
 Why? Graphs model real-world relationships. Essential for system design.
 
-### 🎯 After That: Dynamic Programming
+### After That: Dynamic Programming
 Why? It's the hardest topic for most people. Start early.
-
-### 🏆 Capstone Project
-Build a **search engine** that combines:
-- Hash tables (inverted index)
-- Trees (autocomplete)
-- Graphs (page ranking)
-- Sorting (result ordering)
 
 > **Advice**: Spend 70% of your time solving problems, 30% on theory. Learning by doing is 3x more effective than passive reading!`,
 ]
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatTime(date: Date): string {
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
 
 // ── Component ────────────────────────────────────────────────────────────────
 
@@ -472,6 +397,9 @@ export default function AITutor() {
   const [inputValue, setInputValue] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const [mobileTab, setMobileTab] = useState<'viewer' | 'chat'>('chat')
+  const [topicSearch, setTopicSearch] = useState('')
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [hoveredMessageId, setHoveredMessageId] = useState<string | null>(null)
 
   // Refs
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -557,9 +485,29 @@ Would you like me to go deeper into any specific aspect? You can also try the **
     }
   }
 
+  const handleCopyMessage = useCallback(async (messageId: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content)
+      setCopiedId(messageId)
+      setTimeout(() => setCopiedId(null), 2000)
+    } catch {
+      // Fallback for clipboard API failure
+    }
+  }, [])
+
   const activeTopic = TOPICS.find((t) => t.id === selectedTopic)
 
-  // ── Typing Indicator ─────────────────────────────────────────────────────
+  // Filter topics based on search
+  const filteredTopics = topicSearch.trim()
+    ? TOPICS.filter(
+        (t) =>
+          t.title.toLowerCase().includes(topicSearch.toLowerCase()) ||
+          t.category.toLowerCase().includes(topicSearch.toLowerCase()) ||
+          t.description.toLowerCase().includes(topicSearch.toLowerCase())
+      )
+    : TOPICS
+
+  // ── Typing Indicator (Shimmer) ──────────────────────────────────────────
 
   const TypingIndicator = () => (
     <motion.div
@@ -571,23 +519,61 @@ Would you like me to go deeper into any specific aspect? You can also try the **
       <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
         <Bot className="size-4" />
       </div>
-      <div className="bg-muted rounded-2xl rounded-tl-sm px-4 py-3">
-        <div className="flex items-center gap-1.5">
-          <motion.span
-            className="size-2 rounded-full bg-muted-foreground/60"
-            animate={{ y: [0, -4, 0] }}
-            transition={{ repeat: Infinity, duration: 0.6, delay: 0 }}
-          />
-          <motion.span
-            className="size-2 rounded-full bg-muted-foreground/60"
-            animate={{ y: [0, -4, 0] }}
-            transition={{ repeat: Infinity, duration: 0.6, delay: 0.15 }}
-          />
-          <motion.span
-            className="size-2 rounded-full bg-muted-foreground/60"
-            animate={{ y: [0, -4, 0] }}
-            transition={{ repeat: Infinity, duration: 0.6, delay: 0.3 }}
-          />
+      <div className="rounded-2xl rounded-tl-sm px-4 py-3 bg-muted space-y-2">
+        {/* Shimmer lines */}
+        <div className="flex gap-1.5">
+          {[0.9, 0.7, 0.5].map((width, i) => (
+            <motion.div
+              key={i}
+              className="h-3 rounded-full bg-muted-foreground/15"
+              style={{ width: `${width * 3}rem` }}
+              animate={{
+                opacity: [0.3, 0.7, 0.3],
+              }}
+              transition={{
+                duration: 1.5,
+                repeat: Infinity,
+                delay: i * 0.2,
+                ease: 'easeInOut',
+              }}
+            />
+          ))}
+        </div>
+        <div className="flex gap-1.5">
+          {[0.6, 0.85, 0.4].map((width, i) => (
+            <motion.div
+              key={i}
+              className="h-3 rounded-full bg-muted-foreground/15"
+              style={{ width: `${width * 3}rem` }}
+              animate={{
+                opacity: [0.3, 0.6, 0.3],
+              }}
+              transition={{
+                duration: 1.5,
+                repeat: Infinity,
+                delay: i * 0.2 + 0.3,
+                ease: 'easeInOut',
+              }}
+            />
+          ))}
+        </div>
+        <div className="flex gap-1.5">
+          {[0.75, 0.45].map((width, i) => (
+            <motion.div
+              key={i}
+              className="h-3 rounded-full bg-muted-foreground/15"
+              style={{ width: `${width * 3}rem` }}
+              animate={{
+                opacity: [0.2, 0.5, 0.2],
+              }}
+              transition={{
+                duration: 1.5,
+                repeat: Infinity,
+                delay: i * 0.2 + 0.6,
+                ease: 'easeInOut',
+              }}
+            />
+          ))}
         </div>
       </div>
     </motion.div>
@@ -608,8 +594,20 @@ Would you like me to go deeper into any specific aspect? You can also try the **
                 {TOPICS.length} topics
               </Badge>
             </div>
+
+            {/* Topic Search */}
+            <div className="relative mb-4">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <Input
+                placeholder="Search topics..."
+                value={topicSearch}
+                onChange={(e) => setTopicSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+
             <Separator className="mb-4" />
-            {TOPICS.map((topic, index) => (
+            {filteredTopics.map((topic, index) => (
               <motion.button
                 key={topic.id}
                 initial={{ opacity: 0, x: -20 }}
@@ -619,13 +617,33 @@ Would you like me to go deeper into any specific aspect? You can also try the **
                 className="group w-full rounded-lg border p-3 text-left transition-all hover:border-primary/50 hover:bg-muted/50"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="font-medium leading-tight group-hover:text-primary">
-                      {topic.title}
-                    </h3>
-                    <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      {/* Status dot */}
+                      <span className={`size-2 shrink-0 rounded-full ${topic.started ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'}`} />
+                      <h3 className="font-medium leading-tight group-hover:text-primary truncate">
+                        {topic.title}
+                      </h3>
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground line-clamp-2 pl-4">
                       {topic.description}
                     </p>
+                    {/* Progress indicator */}
+                    {topic.started && (
+                      <div className="mt-2 pl-4 flex items-center gap-2">
+                        <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                          <motion.div
+                            className="h-full rounded-full bg-emerald-500"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${topic.progress}%` }}
+                            transition={{ duration: 0.8, ease: 'easeOut' }}
+                          />
+                        </div>
+                        <span className="text-xs text-muted-foreground font-medium tabular-nums shrink-0">
+                          {topic.progress}%
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <Badge variant="outline" className="shrink-0 text-xs">
                     {topic.category}
@@ -633,6 +651,12 @@ Would you like me to go deeper into any specific aspect? You can also try the **
                 </div>
               </motion.button>
             ))}
+            {filteredTopics.length === 0 && (
+              <div className="py-8 text-center text-muted-foreground">
+                <Search className="mx-auto size-8 mb-2 opacity-40" />
+                <p className="text-sm">No topics found</p>
+              </div>
+            )}
           </div>
         </ScrollArea>
       ) : (
@@ -700,9 +724,11 @@ Would you like me to go deeper into any specific aspect? You can also try the **
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className={`flex items-start gap-3 ${
+                className={`group flex items-start gap-3 ${
                   msg.role === 'user' ? 'flex-row-reverse' : ''
                 }`}
+                onMouseEnter={() => msg.role === 'assistant' && setHoveredMessageId(msg.id)}
+                onMouseLeave={() => setHoveredMessageId(null)}
               >
                 {/* Avatar */}
                 {msg.role === 'assistant' && (
@@ -712,19 +738,58 @@ Would you like me to go deeper into any specific aspect? You can also try the **
                 )}
 
                 {/* Message Bubble */}
-                <div
-                  className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                    msg.role === 'user'
-                      ? 'rounded-tr-sm bg-primary text-primary-foreground'
-                      : 'rounded-tl-sm bg-muted'
-                  }`}
-                >
-                  {msg.role === 'assistant' ? (
-                    <div className="prose prose-neutral max-w-none dark:prose-invert [&_p]:mb-2 [&_p:last-child]:mb-0 [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:text-sm [&_li]:mb-1 [&_code]:bg-background/50 [&_code]:rounded [&_code]:px-1 [&_code]:text-xs [&_pre]:bg-background/50 [&_pre]:rounded-lg [&_pre]:p-3 [&_blockquote]:border-l-2 [&_blockquote]:border-primary/30 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-xs [&_strong]:font-semibold">
-                      <ReactMarkdown>{msg.content}</ReactMarkdown>
-                    </div>
-                  ) : (
-                    msg.content
+                <div className="relative max-w-[80%]">
+                  <div
+                    className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                      msg.role === 'user'
+                        ? 'rounded-tr-sm bg-primary text-primary-foreground'
+                        : 'rounded-tl-sm bg-muted'
+                    }`}
+                  >
+                    {msg.role === 'assistant' ? (
+                      <div className="prose prose-neutral max-w-none dark:prose-invert [&_p]:mb-2 [&_p:last-child]:mb-0 [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:text-sm [&_li]:mb-1 [&_code]:bg-background/50 [&_code]:rounded [&_code]:px-1 [&_code]:text-xs [&_pre]:bg-background/50 [&_pre]:rounded-lg [&_pre]:p-3 [&_blockquote]:border-l-2 [&_blockquote]:border-primary/30 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-xs [&_strong]:font-semibold">
+                        <ReactMarkdown>{msg.content}</ReactMarkdown>
+                      </div>
+                    ) : (
+                      msg.content
+                    )}
+                  </div>
+
+                  {/* Timestamp */}
+                  <div className={`mt-1 px-1 ${msg.role === 'user' ? 'text-right' : ''}`}>
+                    <span className="text-[10px] text-muted-foreground/60">
+                      {formatTime(msg.timestamp)}
+                    </span>
+                  </div>
+
+                  {/* Copy button for assistant messages */}
+                  {msg.role === 'assistant' && (
+                    <AnimatePresence>
+                      {(hoveredMessageId === msg.id || copiedId === msg.id) && (
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.8 }}
+                          transition={{ duration: 0.15 }}
+                          className="absolute -top-2 right-2"
+                        >
+                          {copiedId === msg.id ? (
+                            <div className="flex items-center gap-1 rounded-md bg-emerald-500 px-2 py-1 text-white text-xs shadow-sm">
+                              <ClipboardCheck className="size-3" />
+                              Copied!
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => handleCopyMessage(msg.id, msg.content)}
+                              className="flex items-center gap-1 rounded-md bg-background border px-2 py-1 text-muted-foreground text-xs shadow-sm hover:text-foreground transition-colors"
+                            >
+                              <Clipboard className="size-3" />
+                              Copy
+                            </button>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   )}
                 </div>
 

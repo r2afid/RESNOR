@@ -44,6 +44,11 @@ import {
   ArrowRight,
   Sparkles,
   Calendar,
+  BarChart3,
+  CheckCircle,
+  Award,
+  Timer,
+  ChevronRight,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/stores/app'
@@ -140,6 +145,49 @@ const recentQuizAttempts = [
   { id: 5, quiz: 'OS Concepts Quiz', score: 67, total: 100, date: '2025-01-05', status: 'passed' },
 ]
 
+const weeklyGoals = [
+  {
+    id: 'materials',
+    label: 'Complete 10 materials',
+    current: 7,
+    target: 10,
+    icon: BookOpen,
+    color: 'bg-emerald-500',
+    progressColor: '[&>div]:bg-emerald-500',
+    textColor: 'text-emerald-600 dark:text-emerald-400',
+  },
+  {
+    id: 'quizzes',
+    label: 'Score 80%+ on quizzes',
+    current: 2,
+    target: 3,
+    icon: Award,
+    color: 'bg-teal-500',
+    progressColor: '[&>div]:bg-teal-500',
+    textColor: 'text-teal-600 dark:text-teal-400',
+  },
+  {
+    id: 'study-hours',
+    label: 'Study 20+ hours',
+    current: 18.5,
+    target: 20,
+    icon: Timer,
+    color: 'bg-amber-500',
+    progressColor: '[&>div]:bg-amber-500',
+    textColor: 'text-amber-600 dark:text-amber-400',
+  },
+  {
+    id: 'streak',
+    label: 'Maintain daily streak',
+    current: 5,
+    target: 7,
+    icon: Flame,
+    color: 'bg-rose-500',
+    progressColor: '[&>div]:bg-rose-500',
+    textColor: 'text-rose-600 dark:text-rose-400',
+  },
+]
+
 // --- Sparkline Component ---
 function Sparkline({ data, color = 'currentColor', width = 48, height = 24 }: {
   data: number[]
@@ -171,7 +219,41 @@ function Sparkline({ data, color = 'currentColor', width = 48, height = 24 }: {
   )
 }
 
-// --- Stat Card Component ---
+// --- Section Header Component ---
+function SectionHeader({
+  icon: Icon,
+  title,
+  accentColor = 'border-l-emerald-500',
+  iconColor = 'text-emerald-600 dark:text-emerald-400',
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  title: string
+  accentColor?: string
+  iconColor?: string
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -12 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.4, ease: 'easeOut' }}
+      className="flex items-center gap-2.5 py-1"
+    >
+      <div className={cn(
+        'flex h-7 w-7 items-center justify-center rounded-md bg-muted/80',
+        iconColor,
+      )}>
+        <Icon className="h-3.5 w-3.5" />
+      </div>
+      <div className={cn(
+        'h-5 w-[3px] rounded-full',
+        accentColor,
+      )} />
+      <h3 className="text-sm font-semibold tracking-tight">{title}</h3>
+    </motion.div>
+  )
+}
+
+// --- Stat Card Data ---
 const statCards = [
   {
     title: 'Total Materials',
@@ -261,43 +343,51 @@ function StatCard({
   const animatedValue = useCountUp(rawValue, 1400, decimals)
 
   return (
-    <Card className={cn('border-l-4', borderColor)}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <div className={cn('h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center', iconColor)}>
-          <Icon className="h-4.5 w-4.5" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-end justify-between">
-          <div className="text-2xl font-bold tabular-nums">
-            {animatedValue}{suffix}
+    <motion.div
+      whileHover={{ y: -2 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+    >
+      <Card className={cn(
+        'border-l-4 transition-shadow duration-300 hover:shadow-md',
+        borderColor,
+      )}>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">{title}</CardTitle>
+          <div className={cn('h-9 w-9 rounded-lg bg-muted/60 flex items-center justify-center', iconColor)}>
+            <Icon className="h-4.5 w-4.5" />
           </div>
-          <Sparkline data={sparkline} color={sparkColor} />
-        </div>
-        <div className="flex items-center gap-1.5 pt-1.5">
-          {trend === 'up' && (
-            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              <TrendingUp className="h-3 w-3" />
-              {trendValue}
-            </span>
-          )}
-          {trend === 'down' && (
-            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-red-600 dark:text-red-400">
-              <TrendingDown className="h-3 w-3" />
-              {trendValue}
-            </span>
-          )}
-          {trend === 'neutral' && (
-            <span className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground">
-              <span className="h-3 w-3 flex items-center justify-center text-[10px]">—</span>
-              {trendValue}
-            </span>
-          )}
-          <p className="text-xs text-muted-foreground">{subtitle}</p>
-        </div>
-      </CardContent>
-    </Card>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-end justify-between">
+            <div className="text-2xl font-bold tabular-nums">
+              {animatedValue}{suffix}
+            </div>
+            <Sparkline data={sparkline} color={sparkColor} />
+          </div>
+          <div className="flex items-center gap-1.5 pt-1.5">
+            {trend === 'up' && (
+              <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                <TrendingUp className="h-3 w-3" />
+                {trendValue}
+              </span>
+            )}
+            {trend === 'down' && (
+              <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-red-600 dark:text-red-400">
+                <TrendingDown className="h-3 w-3" />
+                {trendValue}
+              </span>
+            )}
+            {trend === 'neutral' && (
+              <span className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground">
+                <span className="h-3 w-3 flex items-center justify-center text-[10px]">—</span>
+                {trendValue}
+              </span>
+            )}
+            <p className="text-xs text-muted-foreground">{subtitle}</p>
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
   )
 }
 
@@ -315,6 +405,101 @@ function DonutCenterLabel({ percentage }: { percentage: number }) {
   )
 }
 
+// --- Weekly Goals Section ---
+function WeeklyGoalsSection() {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.15 }}
+    >
+      <Card className="overflow-hidden transition-shadow duration-300 hover:shadow-md">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-100 dark:bg-amber-950/60">
+                <Target className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              </div>
+              <div>
+                <CardTitle className="text-base">This Week&apos;s Goals</CardTitle>
+                <CardDescription className="text-xs mt-0.5">
+                  {weeklyGoals.filter(g => g.current >= g.target).length} of {weeklyGoals.length} completed
+                </CardDescription>
+              </div>
+            </div>
+            <Badge variant="secondary" className="text-xs font-medium">
+              {Math.round(weeklyGoals.reduce((a, g) => a + Math.min(g.current / g.target, 1), 0) / weeklyGoals.length * 100)}% overall
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {weeklyGoals.map((goal, index) => {
+              const pct = Math.round((goal.current / goal.target) * 100)
+              const isComplete = goal.current >= goal.target
+              const GoalIcon = goal.icon
+
+              return (
+                <motion.div
+                  key={goal.id}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.35, delay: 0.2 + index * 0.08 }}
+                  className={cn(
+                    'flex items-center gap-3 rounded-lg p-2.5 transition-colors',
+                    isComplete
+                      ? 'bg-emerald-50/80 dark:bg-emerald-950/20'
+                      : 'bg-muted/40 hover:bg-muted/60',
+                  )}
+                >
+                  <div className={cn(
+                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                    isComplete
+                      ? 'bg-emerald-500 text-white'
+                      : cn('bg-muted', goal.textColor),
+                  )}>
+                    {isComplete ? (
+                      <CheckCircle className="h-4 w-4" />
+                    ) : (
+                      <GoalIcon className="h-4 w-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <p className={cn(
+                        'text-xs font-medium truncate',
+                        isComplete && 'text-emerald-700 dark:text-emerald-300',
+                      )}>
+                        {goal.label}
+                      </p>
+                      <span className={cn(
+                        'text-xs font-semibold tabular-nums shrink-0',
+                        isComplete ? 'text-emerald-600 dark:text-emerald-400' : goal.textColor,
+                      )}>
+                        {goal.current}/{goal.target}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Progress
+                        value={pct}
+                        className={cn('h-1.5 flex-1', goal.progressColor)}
+                      />
+                      <span className="text-[10px] text-muted-foreground tabular-nums w-8 text-right">
+                        {pct}%
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              )
+            })}
+          </div>
+        </CardContent>
+      </Card>
+    </motion.div>
+  )
+}
+
+// --- Welcome Banner with Glassmorphism ---
 function WelcomeBanner() {
   const { setActivePage } = useAppStore()
 
@@ -331,12 +516,35 @@ function WelcomeBanner() {
   const streak = 12
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600 p-6 md:p-8 text-white">
-      {/* Decorative elements */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/4 blur-2xl" />
-      <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/4 blur-2xl" />
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600 p-6 md:p-8 text-white shadow-lg shadow-emerald-900/10">
+      {/* Decorative blur elements */}
+      <motion.div
+        className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/4 blur-2xl"
+        animate={{ scale: [1, 1.15, 1], opacity: [0.6, 0.8, 0.6] }}
+        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        className="absolute bottom-0 left-0 w-48 h-48 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/4 blur-2xl"
+        animate={{ scale: [1, 1.1, 1], opacity: [0.5, 0.7, 0.5] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
+      />
+      <motion.div
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-white/5 rounded-full blur-3xl"
+        animate={{
+          scale: [1, 1.3, 0.9, 1.2, 1],
+          x: [0, 20, -15, 10, 0],
+          y: [0, -10, 15, -8, 0],
+          opacity: [0.3, 0.6, 0.4, 0.5, 0.3],
+        }}
+        transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+      />
       <div className="absolute top-4 right-8 w-20 h-20 bg-white/5 rounded-2xl rotate-12" />
       <div className="absolute bottom-6 right-24 w-12 h-12 bg-white/5 rounded-xl -rotate-12" />
+
+      {/* Glass panel overlay */}
+      <div className="absolute inset-0 rounded-2xl bg-white/[0.06] backdrop-blur-[1px] pointer-events-none" />
+      {/* Inner shadow effect */}
+      <div className="absolute inset-0 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.15),inset_0_-1px_0_rgba(0,0,0,0.1)] pointer-events-none" />
 
       <div className="relative z-10">
         <div className="flex items-center gap-2 mb-2 text-white/80">
@@ -375,13 +583,43 @@ function WelcomeBanner() {
   )
 }
 
+// --- Score dot color helper ---
+function getScoreColor(score: number) {
+  if (score >= 80) return 'bg-emerald-500'
+  if (score >= 60) return 'bg-amber-500'
+  return 'bg-red-500'
+}
+
+function getScoreRing(score: number) {
+  if (score >= 80) return 'ring-emerald-500/30'
+  if (score >= 60) return 'ring-amber-500/30'
+  return 'ring-red-500/30'
+}
+
 export default function GrowthDashboard() {
   const completionPercentage = Math.round((statsData.completedMaterials / statsData.totalMaterials) * 100)
 
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <WelcomeBanner />
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45 }}
+      >
+        <WelcomeBanner />
+      </motion.div>
+
+      {/* Weekly Goals Section */}
+      <WeeklyGoalsSection />
+
+      {/* Section Header: Performance Overview */}
+      <SectionHeader
+        icon={BarChart3}
+        title="Performance Overview"
+        accentColor="border-l-emerald-500"
+        iconColor="text-emerald-600 dark:text-emerald-400"
+      />
 
       {/* Top Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -407,190 +645,264 @@ export default function GrowthDashboard() {
         })}
       </div>
 
+      {/* Section Header: Learning Analytics */}
+      <SectionHeader
+        icon={TrendingUp}
+        title="Learning Analytics"
+        accentColor="border-l-teal-500"
+        iconColor="text-teal-600 dark:text-teal-400"
+      />
+
       {/* Charts Row: Pie + Area */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Material Status Donut */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Material Progress</CardTitle>
-            <CardDescription>Completion breakdown across all courses</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="relative">
-              <ChartContainer config={materialStatusConfig} className="mx-auto aspect-square max-h-[250px]">
-                <PieChart>
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Pie
-                    data={materialStatusData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={90}
-                    strokeWidth={2}
-                    stroke="oklch(1 0 0)"
-                  >
-                    {materialStatusData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.fill} />
-                    ))}
-                  </Pie>
-                  <ChartLegend content={<ChartLegendContent nameKey="name" />} />
-                </PieChart>
-              </ChartContainer>
-              <DonutCenterLabel percentage={completionPercentage} />
-            </div>
-            <div className="mt-3 flex justify-center gap-4 text-sm">
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5" style={{ color: 'oklch(0.646 0.222 41.116)' }} />
-                <span className="text-muted-foreground">{statsData.completedMaterials} completed</span>
+        <motion.div
+          whileHover={{ y: -2 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+        >
+          <Card className="h-full transition-shadow duration-300 hover:shadow-md">
+            <CardHeader>
+              <CardTitle className="text-base">Material Progress</CardTitle>
+              <CardDescription>Completion breakdown across all courses</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="relative">
+                <ChartContainer config={materialStatusConfig} className="mx-auto aspect-square max-h-[250px]">
+                  <PieChart>
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Pie
+                      data={materialStatusData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={90}
+                      strokeWidth={2}
+                      stroke="oklch(1 0 0)"
+                    >
+                      {materialStatusData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+                    <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+                  </PieChart>
+                </ChartContainer>
+                <DonutCenterLabel percentage={completionPercentage} />
               </div>
-              <div className="flex items-center gap-1.5">
-                <Loader2 className="h-3.5 w-3.5" style={{ color: 'oklch(0.769 0.188 70.08)' }} />
-                <span className="text-muted-foreground">{statsData.inProgressMaterials} in progress</span>
+              <div className="mt-3 flex justify-center gap-4 text-sm">
+                <div className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5" style={{ color: 'oklch(0.646 0.222 41.116)' }} />
+                  <span className="text-muted-foreground">{statsData.completedMaterials} completed</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Loader2 className="h-3.5 w-3.5" style={{ color: 'oklch(0.769 0.188 70.08)' }} />
+                  <span className="text-muted-foreground">{statsData.inProgressMaterials} in progress</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Circle className="h-3.5 w-3.5" style={{ color: 'oklch(0.828 0.189 84.429)' }} />
+                  <span className="text-muted-foreground">{statsData.pendingMaterials} pending</span>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                <Circle className="h-3.5 w-3.5" style={{ color: 'oklch(0.828 0.189 84.429)' }} />
-                <span className="text-muted-foreground">{statsData.pendingMaterials} pending</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </motion.div>
 
         {/* Topic Performance Area Chart */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-base">Topic Performance Over Time</CardTitle>
-            <CardDescription>Average quiz scores across 8 weeks</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={topicPerformanceConfig} className="aspect-[16/9] max-h-[300px]">
-              <AreaChart data={topicPerformanceData} margin={{ left: -20, right: 10 }}>
-                <defs>
-                  <linearGradient id="fillDS" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="oklch(0.646 0.222 41.116)" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="oklch(0.646 0.222 41.116)" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="fillAlgo" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="oklch(0.6 0.118 184.704)" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="oklch(0.6 0.118 184.704)" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="fillWeb" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="oklch(0.398 0.07 227.392)" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="oklch(0.398 0.07 227.392)" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="fillDB" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="oklch(0.769 0.188 70.08)" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="oklch(0.769 0.188 70.08)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                <XAxis dataKey="week" tickLine={false} axisLine={false} />
-                <YAxis tickLine={false} axisLine={false} domain={[40, 100]} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Area
-                  type="monotone"
-                  dataKey="Data Structures"
-                  stroke="oklch(0.646 0.222 41.116)"
-                  fill="url(#fillDS)"
-                  strokeWidth={2}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="Algorithms"
-                  stroke="oklch(0.6 0.118 184.704)"
-                  fill="url(#fillAlgo)"
-                  strokeWidth={2}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="Web Dev"
-                  stroke="oklch(0.398 0.07 227.392)"
-                  fill="url(#fillWeb)"
-                  strokeWidth={2}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="Databases"
-                  stroke="oklch(0.769 0.188 70.08)"
-                  fill="url(#fillDB)"
-                  strokeWidth={2}
-                />
-              </AreaChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
+        <motion.div
+          whileHover={{ y: -2 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+          className="lg:col-span-2"
+        >
+          <Card className="h-full transition-shadow duration-300 hover:shadow-md">
+            <CardHeader>
+              <CardTitle className="text-base">Topic Performance Over Time</CardTitle>
+              <CardDescription>Average quiz scores across 8 weeks</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={topicPerformanceConfig} className="aspect-[16/9] max-h-[300px]">
+                <AreaChart data={topicPerformanceData} margin={{ left: -20, right: 10 }}>
+                  <defs>
+                    <linearGradient id="fillDS" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="oklch(0.646 0.222 41.116)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="oklch(0.646 0.222 41.116)" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="fillAlgo" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="oklch(0.6 0.118 184.704)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="oklch(0.6 0.118 184.704)" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="fillWeb" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="oklch(0.398 0.07 227.392)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="oklch(0.398 0.07 227.392)" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="fillDB" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="oklch(0.769 0.188 70.08)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="oklch(0.769 0.188 70.08)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis dataKey="week" tickLine={false} axisLine={false} />
+                  <YAxis tickLine={false} axisLine={false} domain={[40, 100]} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Area
+                    type="monotone"
+                    dataKey="Data Structures"
+                    stroke="oklch(0.646 0.222 41.116)"
+                    fill="url(#fillDS)"
+                    strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="Algorithms"
+                    stroke="oklch(0.6 0.118 184.704)"
+                    fill="url(#fillAlgo)"
+                    strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="Web Dev"
+                    stroke="oklch(0.398 0.07 227.392)"
+                    fill="url(#fillWeb)"
+                    strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="Databases"
+                    stroke="oklch(0.769 0.188 70.08)"
+                    fill="url(#fillDB)"
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
 
       {/* Bottom Row: Weekly Activity + Timeline */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Weekly Activity Bar Chart */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Weekly Activity</CardTitle>
-            <CardDescription>Hours studied per day this week</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer config={weeklyActivityConfig} className="aspect-[16/9] max-h-[250px]">
-              <BarChart data={weeklyActivityData} margin={{ left: -20, right: 10 }}>
-                <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                <XAxis dataKey="day" tickLine={false} axisLine={false} />
-                <YAxis tickLine={false} axisLine={false} domain={[0, 5]} />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar
-                  dataKey="hours"
-                  fill="oklch(0.646 0.222 41.116)"
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={40}
-                />
-              </BarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
+        <motion.div
+          whileHover={{ y: -2 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+        >
+          <Card className="h-full transition-shadow duration-300 hover:shadow-md">
+            <CardHeader>
+              <CardTitle className="text-base">Weekly Activity</CardTitle>
+              <CardDescription>Hours studied per day this week</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer config={weeklyActivityConfig} className="aspect-[16/9] max-h-[250px]">
+                <BarChart data={weeklyActivityData} margin={{ left: -20, right: 10 }}>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis dataKey="day" tickLine={false} axisLine={false} />
+                  <YAxis tickLine={false} axisLine={false} domain={[0, 5]} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar
+                    dataKey="hours"
+                    fill="oklch(0.646 0.222 41.116)"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={40}
+                  />
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        </motion.div>
 
-        {/* Recent Activity Timeline */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Recent Quiz Attempts</CardTitle>
-            <CardDescription>Your last 5 quiz results</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentQuizAttempts.map((quiz) => (
-                <div key={quiz.id} className="flex items-center gap-4">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
-                    {quiz.date.slice(5)}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{quiz.quiz}</p>
-                    <div className="flex items-center gap-2">
-                      <Progress
-                        value={quiz.score}
-                        className="mt-1.5 h-1.5 w-24"
-                      />
-                      <span className="text-xs text-muted-foreground">
-                        {quiz.score}/{quiz.total}
-                      </span>
-                    </div>
-                  </div>
-                  <Badge
-                    variant={quiz.score >= 70 ? 'default' : 'secondary'}
-                    className={
-                      quiz.score >= 70
-                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-0'
-                        : quiz.score >= 60
-                          ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border-0'
-                          : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 border-0'
-                    }
-                  >
-                    {quiz.score >= 70 ? 'Passed' : quiz.score >= 60 ? 'Average' : 'Low'}
-                  </Badge>
+        {/* Section Header: Recent Activity */}
+        <div className="flex flex-col">
+          <SectionHeader
+            icon={Clock}
+            title="Recent Activity"
+            accentColor="border-l-rose-500"
+            iconColor="text-rose-600 dark:text-rose-400"
+          />
+
+          {/* Recent Activity Timeline */}
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+            className="flex-1"
+          >
+            <Card className="h-full transition-shadow duration-300 hover:shadow-md">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Recent Quiz Attempts</CardTitle>
+                <CardDescription>Your last 5 quiz results</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-1">
+                  {recentQuizAttempts.map((quiz, index) => (
+                    <motion.div
+                      key={quiz.id}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.3, delay: 0.05 * index }}
+                      className={cn(
+                        'flex items-center gap-3 rounded-lg px-2.5 py-2.5 transition-colors',
+                        index % 2 === 0
+                          ? 'bg-transparent'
+                          : 'bg-muted/30',
+                      )}
+                    >
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
+                        {quiz.date.slice(5)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={cn(
+                              'h-2 w-2 rounded-full shrink-0 ring-2',
+                              getScoreColor(quiz.score),
+                              getScoreRing(quiz.score),
+                            )}
+                          />
+                          <p className="truncate text-sm font-medium">{quiz.quiz}</p>
+                        </div>
+                        <div className="flex items-center gap-2.5 ml-4 mt-1">
+                          <Progress
+                            value={quiz.score}
+                            className="mt-0.5 h-1.5 flex-1 max-w-24"
+                          />
+                          <span className="text-xs font-bold tabular-nums">
+                            {quiz.score}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground tabular-nums">
+                            /{quiz.total}
+                          </span>
+                        </div>
+                      </div>
+                      <Badge
+                        variant={quiz.score >= 70 ? 'default' : 'secondary'}
+                        className={
+                          quiz.score >= 70
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-0'
+                            : quiz.score >= 60
+                              ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border-0'
+                              : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 border-0'
+                        }
+                      >
+                        {quiz.score >= 70 ? 'Passed' : quiz.score >= 60 ? 'Average' : 'Low'}
+                      </Badge>
+                    </motion.div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+
+                {/* View All Link */}
+                <div className="mt-3 pt-2 border-t">
+                  <button
+                    onClick={() => useAppStore.getState().setActivePage('quiz')}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors"
+                  >
+                    View all quiz attempts
+                    <ChevronRight className="h-3 w-3" />
+                  </button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </div>
       </div>
     </div>
   )

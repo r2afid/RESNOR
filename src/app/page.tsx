@@ -27,6 +27,7 @@ import {
   Activity, Trophy, Sparkles,
   BookOpen, Target, Zap, LayoutDashboard,
   CheckCheck, MessageSquare, Award,
+  Timer, Users, StickyNote,
 } from 'lucide-react'
 import { useState, useSyncExternalStore, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -45,6 +46,9 @@ import Gamification from '@/components/gamification/Gamification'
 import Notifications from '@/components/notifications/Notifications'
 import TeacherDashboard from '@/components/teacher/TeacherDashboard'
 import Wellbeing from '@/components/wellbeing/Wellbeing'
+import PomodoroTimer from '@/components/pomodoro/PomodoroTimer'
+import PeerLeaderboard from '@/components/leaderboard/PeerLeaderboard'
+import StudyNotes from '@/components/notes/StudyNotes'
 
 // --- AI Tools Groups ---
 const aiToolGroups = ['AI Tools', 'Wellbeing']
@@ -61,6 +65,9 @@ const navItems: { key: PageKey; label: string; icon: React.ElementType; group: s
   { key: 'notifications', label: 'Notifications', icon: Bell, group: 'System' },
   { key: 'teacher', label: 'Teacher Dashboard', icon: GraduationCap, group: 'Admin' },
   { key: 'wellbeing', label: 'Wellbeing Support', icon: Shield, group: 'Wellbeing' },
+  { key: 'pomodoro', label: 'Pomodoro Timer', icon: Timer, group: 'Tools' },
+  { key: 'leaderboard', label: 'Leaderboard', icon: Users, group: 'Progress' },
+  { key: 'notes', label: 'Study Notes', icon: StickyNote, group: 'Tools' },
 ]
 
 const pageLabels: Record<PageKey, string> = {
@@ -75,6 +82,9 @@ const pageLabels: Record<PageKey, string> = {
   'notifications': 'Smart Notifications',
   'teacher': 'Teacher Dashboard',
   'wellbeing': 'AI Wellbeing Support',
+  'pomodoro': 'Pomodoro Timer',
+  'leaderboard': 'Peer Leaderboard',
+  'notes': 'Study Notes',
 }
 
 // --- Notification mock data ---
@@ -545,6 +555,9 @@ const pageComponents: Record<PageKey, React.ComponentType> = {
   'notifications': Notifications,
   'teacher': TeacherDashboard,
   'wellbeing': Wellbeing,
+  'pomodoro': PomodoroTimer,
+  'leaderboard': PeerLeaderboard,
+  'notes': StudyNotes,
 }
 
 export default function Home() {
