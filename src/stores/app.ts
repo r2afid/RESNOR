@@ -17,7 +17,10 @@ export type PageKey =
   | 'notes'
   | 'planner'
   | 'courses'
+  | 'resources'
   | 'profile'
+  | 'forum'
+  | 'grades'
 
 interface AppState {
   activePage: PageKey

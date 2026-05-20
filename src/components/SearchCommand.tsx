@@ -14,6 +14,7 @@ import {
   BarChart3, Bot, Brain, LineChart, Sparkles, Search,
   Activity, Trophy, Bell, GraduationCap, Shield, Clock,
   ArrowRight, Timer, Users, StickyNote, Library, CalendarDays, UserCircle,
+  MessageSquare, FolderOpen,
 } from 'lucide-react'
 import { useAppStore, type PageKey } from '@/stores/app'
 
@@ -43,6 +44,9 @@ const searchableItems: SearchableItem[] = [
   { key: 'courses', label: 'Course Catalog', icon: Library, group: 'Learning', keywords: ['course', 'catalog', 'enroll', 'class', 'subject', 'browse'] },
   { key: 'planner', label: 'Study Planner', icon: CalendarDays, group: 'Tools', keywords: ['planner', 'schedule', 'plan', 'calendar', 'weekly'] },
   { key: 'profile', label: 'Profile & Settings', icon: UserCircle, group: 'Account', keywords: ['profile', 'settings', 'account', 'preferences', 'avatar'] },
+  { key: 'forum', label: 'Discussion Forum', icon: MessageSquare, group: 'Community', keywords: ['forum', 'discussion', 'thread', 'reply', 'community', 'post', 'question'] },
+  { key: 'resources', label: 'Resource Library', icon: FolderOpen, group: 'Learning', keywords: ['resource', 'library', 'document', 'video', 'material', 'download', 'bookmark'] },
+  { key: 'grades', label: 'Grade Tracker', icon: GraduationCap, group: 'Analytics', keywords: ['grade', 'gpa', 'transcript', 'semester', 'credit', 'academic', 'score'] },
 ]
 
 const topicItems = [

@@ -29,6 +29,7 @@ import {
   CheckCheck, MessageSquare, Award,
   Timer, Users, StickyNote,
   Library, CalendarDays, UserCircle, Settings,
+  FolderOpen,
 } from 'lucide-react'
 import { useState, useSyncExternalStore, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -53,6 +54,9 @@ import StudyNotes from '@/components/notes/StudyNotes'
 import CourseCatalog from '@/components/courses/CourseCatalog'
 import StudyPlanner from '@/components/planner/StudyPlanner'
 import ProfileSettings from '@/components/profile/ProfileSettings'
+import DiscussionForum from '@/components/forum/DiscussionForum'
+import ResourceLibrary from '@/components/resources/ResourceLibrary'
+import GradeTracker from '@/components/grades/GradeTracker'
 
 // --- AI Tools Groups ---
 const aiToolGroups = ['AI Tools', 'Wellbeing']
@@ -75,6 +79,9 @@ const navItems: { key: PageKey; label: string; icon: React.ElementType; group: s
   { key: 'courses', label: 'Course Catalog', icon: Library, group: 'Learning' },
   { key: 'planner', label: 'Study Planner', icon: CalendarDays, group: 'Tools' },
   { key: 'profile', label: 'Profile & Settings', icon: UserCircle, group: 'Account' },
+  { key: 'forum', label: 'Discussion Forum', icon: MessageSquare, group: 'Community' },
+  { key: 'resources', label: 'Resource Library', icon: FolderOpen, group: 'Learning' },
+  { key: 'grades', label: 'Grade Tracker', icon: GraduationCap, group: 'Analytics' },
 ]
 
 const pageLabels: Record<PageKey, string> = {
@@ -95,6 +102,9 @@ const pageLabels: Record<PageKey, string> = {
   'courses': 'Course Catalog',
   'planner': 'Study Planner',
   'profile': 'Profile & Settings',
+  'forum': 'Discussion Forum',
+  'resources': 'Resource Library',
+  'grades': 'Grade Tracker',
 }
 
 // --- Notification mock data ---
@@ -397,12 +407,14 @@ function MobileTabBar() {
     { key: 'notes', label: 'Notes', icon: StickyNote },
     { key: 'leaderboard', label: 'Leaderboard', icon: Users },
     { key: 'gamification', label: 'Gamification', icon: Trophy },
+    { key: 'forum', label: 'Forum', icon: MessageSquare },
+    { key: 'resources', label: 'Library', icon: FolderOpen },
+    { key: 'grades', label: 'Grades', icon: GraduationCap },
     { key: 'profile', label: 'Profile', icon: UserCircle },
-    { key: 'notifications', label: 'Notifications', icon: Bell },
+    { key: 'notifications', label: 'Alerts', icon: Bell },
     { key: 'cgpa', label: 'CGPA', icon: LineChart },
-    { key: 'digital-twin', label: 'Digital Twin', icon: Sparkles },
+    { key: 'digital-twin', label: 'Twin', icon: Sparkles },
     { key: 'wellbeing', label: 'Wellbeing', icon: Shield },
-    { key: 'teacher', label: 'Teacher', icon: GraduationCap },
   ]
 
   const isMainTab = tabs.some(t => t.key === activePage)
@@ -489,7 +501,7 @@ function MobileTabBar() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 20, scale: 0.95 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                className="absolute bottom-full left-2 right-2 mb-2 bg-card border rounded-2xl shadow-xl p-2 grid grid-cols-4 gap-1"
+                className="absolute bottom-full left-2 right-2 mb-2 bg-card border rounded-2xl shadow-xl p-2 grid grid-cols-4 gap-1 max-h-[280px] overflow-y-auto"
               >
                 {moreItems.map((item) => {
                   const Icon = item.icon
@@ -665,6 +677,9 @@ const pageComponents: Record<PageKey, React.ComponentType> = {
   'courses': CourseCatalog,
   'planner': StudyPlanner,
   'profile': ProfileSettings,
+  'forum': DiscussionForum,
+  'resources': ResourceLibrary,
+  'grades': GradeTracker,
 }
 
 export default function Home() {
