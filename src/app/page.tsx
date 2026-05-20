@@ -28,6 +28,7 @@ import {
   BookOpen, Target, Zap, LayoutDashboard,
   CheckCheck, MessageSquare, Award,
   Timer, Users, StickyNote,
+  Library, CalendarDays, UserCircle, Settings,
 } from 'lucide-react'
 import { useState, useSyncExternalStore, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -49,6 +50,9 @@ import Wellbeing from '@/components/wellbeing/Wellbeing'
 import PomodoroTimer from '@/components/pomodoro/PomodoroTimer'
 import PeerLeaderboard from '@/components/leaderboard/PeerLeaderboard'
 import StudyNotes from '@/components/notes/StudyNotes'
+import CourseCatalog from '@/components/courses/CourseCatalog'
+import StudyPlanner from '@/components/planner/StudyPlanner'
+import ProfileSettings from '@/components/profile/ProfileSettings'
 
 // --- AI Tools Groups ---
 const aiToolGroups = ['AI Tools', 'Wellbeing']
@@ -68,6 +72,9 @@ const navItems: { key: PageKey; label: string; icon: React.ElementType; group: s
   { key: 'pomodoro', label: 'Pomodoro Timer', icon: Timer, group: 'Tools' },
   { key: 'leaderboard', label: 'Leaderboard', icon: Users, group: 'Progress' },
   { key: 'notes', label: 'Study Notes', icon: StickyNote, group: 'Tools' },
+  { key: 'courses', label: 'Course Catalog', icon: Library, group: 'Learning' },
+  { key: 'planner', label: 'Study Planner', icon: CalendarDays, group: 'Tools' },
+  { key: 'profile', label: 'Profile & Settings', icon: UserCircle, group: 'Account' },
 ]
 
 const pageLabels: Record<PageKey, string> = {
@@ -85,6 +92,9 @@ const pageLabels: Record<PageKey, string> = {
   'pomodoro': 'Pomodoro Timer',
   'leaderboard': 'Peer Leaderboard',
   'notes': 'Study Notes',
+  'courses': 'Course Catalog',
+  'planner': 'Study Planner',
+  'profile': 'Profile & Settings',
 }
 
 // --- Notification mock data ---
@@ -265,7 +275,13 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
 
       {/* User Section */}
       <div className="p-3">
-        <div className="flex items-center gap-3 px-2 py-1.5 rounded-lg bg-muted/50">
+        <button
+          onClick={() => {
+            setActivePage('profile')
+            onNavigate?.()
+          }}
+          className="w-full flex items-center gap-3 px-2 py-1.5 rounded-lg bg-muted/50 hover:bg-muted/80 transition-colors text-left"
+        >
           <Avatar className="w-8 h-8 ring-2 ring-emerald-500/20">
             <AvatarFallback className="text-xs bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
               RA
@@ -275,7 +291,8 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
             <p className="text-sm font-medium truncate">Rafiq Ahmed</p>
             <p className="text-[10px] text-muted-foreground truncate">CSE-331 • DIU</p>
           </div>
-        </div>
+          <Settings className="w-3.5 h-3.5 text-muted-foreground" />
+        </button>
         <div className="flex items-center justify-between mt-2 px-2">
           <span className="text-[10px] text-muted-foreground">Theme</span>
           <Button
@@ -300,7 +317,9 @@ function QuickActionsFab() {
   const actions = [
     { label: 'Start Quiz', icon: Brain, color: 'text-emerald-500', page: 'quiz' as PageKey },
     { label: 'Ask AI Tutor', icon: Bot, color: 'text-teal-500', page: 'tutor' as PageKey },
-    { label: 'View Progress', icon: Activity, color: 'text-amber-500', page: 'dashboard' as PageKey },
+    { label: 'Study Planner', icon: CalendarDays, color: 'text-amber-500', page: 'planner' as PageKey },
+    { label: 'Courses', icon: Library, color: 'text-rose-500', page: 'courses' as PageKey },
+    { label: 'View Progress', icon: Activity, color: 'text-teal-600', page: 'dashboard' as PageKey },
   ]
 
   return (
@@ -363,58 +382,143 @@ function QuickActionsFab() {
 // --- Mobile Bottom Tab Bar ---
 function MobileTabBar() {
   const { activePage, setActivePage } = useAppStore()
+  const [moreOpen, setMoreOpen] = useState(false)
 
   const tabs: { key: PageKey; label: string; icon: React.ElementType }[] = [
     { key: 'dashboard', label: 'Home', icon: LayoutDashboard },
     { key: 'tutor', label: 'AI Tutor', icon: Bot },
     { key: 'quiz', label: 'Quiz', icon: Brain },
-    { key: 'notifications', label: 'Alerts', icon: Bell },
+    { key: 'planner', label: 'Planner', icon: CalendarDays },
+    { key: 'courses', label: 'Courses', icon: Library },
   ]
 
-  return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden border-t bg-card/95 backdrop-blur-lg safe-area-bottom">
-      <div className="flex items-center justify-around h-16 px-2">
-        {tabs.map((tab) => {
-          const Icon = tab.icon
-          const isActive = activePage === tab.key
+  const moreItems: { key: PageKey; label: string; icon: React.ElementType }[] = [
+    { key: 'pomodoro', label: 'Pomodoro', icon: Timer },
+    { key: 'notes', label: 'Notes', icon: StickyNote },
+    { key: 'leaderboard', label: 'Leaderboard', icon: Users },
+    { key: 'gamification', label: 'Gamification', icon: Trophy },
+    { key: 'profile', label: 'Profile', icon: UserCircle },
+    { key: 'notifications', label: 'Notifications', icon: Bell },
+    { key: 'cgpa', label: 'CGPA', icon: LineChart },
+    { key: 'digital-twin', label: 'Digital Twin', icon: Sparkles },
+    { key: 'wellbeing', label: 'Wellbeing', icon: Shield },
+    { key: 'teacher', label: 'Teacher', icon: GraduationCap },
+  ]
 
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setActivePage(tab.key)}
-              className={cn(
-                'flex flex-col items-center justify-center gap-0.5 flex-1 h-full rounded-lg transition-all duration-200',
-                'active:scale-95',
-                isActive
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-muted-foreground',
-              )}
-            >
-              <div className="relative">
-                <Icon className={cn(
-                  'w-5 h-5 transition-all duration-200',
-                  isActive && 'scale-110',
-                )} />
-                {/* Active indicator dot */}
-                {isActive && (
-                  <motion.div
-                    layoutId="mobile-tab-indicator"
-                    className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-500"
-                    transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                  />
+  const isMainTab = tabs.some(t => t.key === activePage)
+
+  return (
+    <>
+      <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden border-t bg-card/95 backdrop-blur-lg safe-area-bottom">
+        <div className="flex items-center justify-around h-16 px-1">
+          {tabs.slice(0, 4).map((tab) => {
+            const Icon = tab.icon
+            const isActive = activePage === tab.key
+
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setActivePage(tab.key)}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-0.5 flex-1 h-full rounded-lg transition-all duration-200',
+                  'active:scale-95',
+                  isActive
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-muted-foreground',
                 )}
-              </div>
-              <span className={cn(
-                'text-[10px] font-medium transition-all duration-200',
-                isActive && 'font-semibold',
-              )}>
-                {tab.label}
-              </span>
-            </button>
-          )
-        })}
+              >
+                <div className="relative">
+                  <Icon className={cn(
+                    'w-5 h-5 transition-all duration-200',
+                    isActive && 'scale-110',
+                  )} />
+                  {isActive && (
+                    <motion.div
+                      layoutId="mobile-tab-indicator"
+                      className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-500"
+                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                    />
+                  )}
+                </div>
+                <span className={cn(
+                  'text-[10px] font-medium transition-all duration-200',
+                  isActive && 'font-semibold',
+                )}>
+                  {tab.label}
+                </span>
+              </button>
+            )
+          })}
+          {/* More button */}
+          <button
+            onClick={() => setMoreOpen(!moreOpen)}
+            className={cn(
+              'flex flex-col items-center justify-center gap-0.5 flex-1 h-full rounded-lg transition-all duration-200 active:scale-95',
+              !isMainTab ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
+            )}
+          >
+            <div className="relative">
+              <Menu className={cn('w-5 h-5 transition-all duration-200', !isMainTab && 'scale-110')} />
+              {!isMainTab && (
+                <motion.div
+                  layoutId="mobile-tab-indicator"
+                  className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-500"
+                  transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                />
+              )}
+            </div>
+            <span className={cn('text-[10px] font-medium transition-all duration-200', !isMainTab && 'font-semibold')}>
+              More
+            </span>
+          </button>
+        </div>
+
+        {/* More menu overlay */}
+        <AnimatePresence>
+          {moreOpen && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 bg-black/30 z-[-1]"
+                onClick={() => setMoreOpen(false)}
+              />
+              <motion.div
+                initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 20, scale: 0.95 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                className="absolute bottom-full left-2 right-2 mb-2 bg-card border rounded-2xl shadow-xl p-2 grid grid-cols-4 gap-1"
+              >
+                {moreItems.map((item) => {
+                  const Icon = item.icon
+                  const isActive = activePage === item.key
+                  return (
+                    <button
+                      key={item.key}
+                      onClick={() => {
+                        setActivePage(item.key)
+                        setMoreOpen(false)
+                      }}
+                      className={cn(
+                        'flex flex-col items-center gap-1 py-2.5 px-1 rounded-xl transition-colors active:scale-95',
+                        isActive
+                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                          : 'text-muted-foreground hover:bg-muted/80',
+                      )}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span className="text-[10px] font-medium leading-tight text-center">{item.label}</span>
+                    </button>
+                  )
+                })}
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -558,6 +662,9 @@ const pageComponents: Record<PageKey, React.ComponentType> = {
   'pomodoro': PomodoroTimer,
   'leaderboard': PeerLeaderboard,
   'notes': StudyNotes,
+  'courses': CourseCatalog,
+  'planner': StudyPlanner,
+  'profile': ProfileSettings,
 }
 
 export default function Home() {

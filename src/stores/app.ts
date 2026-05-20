@@ -15,6 +15,9 @@ export type PageKey =
   | 'pomodoro'
   | 'leaderboard'
   | 'notes'
+  | 'planner'
+  | 'courses'
+  | 'profile'
 
 interface AppState {
   activePage: PageKey

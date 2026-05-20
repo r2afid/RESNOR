@@ -13,7 +13,7 @@ import {
 import {
   BarChart3, Bot, Brain, LineChart, Sparkles, Search,
   Activity, Trophy, Bell, GraduationCap, Shield, Clock,
-  ArrowRight,
+  ArrowRight, Timer, Users, StickyNote, Library, CalendarDays, UserCircle,
 } from 'lucide-react'
 import { useAppStore, type PageKey } from '@/stores/app'
 
@@ -37,6 +37,12 @@ const searchableItems: SearchableItem[] = [
   { key: 'notifications', label: 'Notifications', icon: Bell, group: 'Features', keywords: ['alert', 'message', 'reminder', 'update'] },
   { key: 'teacher', label: 'Teacher Dashboard', icon: GraduationCap, group: 'Features', keywords: ['class', 'students', 'admin', 'teacher', 'instructor'] },
   { key: 'wellbeing', label: 'Wellbeing Support', icon: Shield, group: 'Features', keywords: ['health', 'stress', 'break', 'mood', 'mental', 'wellbeing'] },
+  { key: 'pomodoro', label: 'Pomodoro Timer', icon: Timer, group: 'Tools', keywords: ['timer', 'focus', 'pomodoro', 'study session', 'countdown'] },
+  { key: 'leaderboard', label: 'Peer Leaderboard', icon: Users, group: 'Tools', keywords: ['rank', 'leaderboard', 'peers', 'competition', 'top'] },
+  { key: 'notes', label: 'Study Notes', icon: StickyNote, group: 'Tools', keywords: ['note', 'journal', 'write', 'document', 'study notes'] },
+  { key: 'courses', label: 'Course Catalog', icon: Library, group: 'Learning', keywords: ['course', 'catalog', 'enroll', 'class', 'subject', 'browse'] },
+  { key: 'planner', label: 'Study Planner', icon: CalendarDays, group: 'Tools', keywords: ['planner', 'schedule', 'plan', 'calendar', 'weekly'] },
+  { key: 'profile', label: 'Profile & Settings', icon: UserCircle, group: 'Account', keywords: ['profile', 'settings', 'account', 'preferences', 'avatar'] },
 ]
 
 const topicItems = [
