@@ -28,7 +28,7 @@ import {
   LineChart, Search, Shield, Sun, Moon, Menu,
   Activity, Trophy, Sparkles,
   BookOpen, Target, Zap, LayoutDashboard,
-  CheckCheck, MessageSquare, Award,
+  CheckCheck, CheckCircle2, MessageSquare, Award, Star,
   Timer, Users, StickyNote,
   Library, CalendarDays, UserCircle, Settings,
   FolderOpen, LogOut,
@@ -49,6 +49,7 @@ import ExplainMistake from '@/components/explain-mistake/ExplainMistake'
 import EngagementTracker from '@/components/engagement/EngagementTracker'
 import Gamification from '@/components/gamification/Gamification'
 import Notifications from '@/components/notifications/Notifications'
+import TeacherNotifications from '@/components/notifications/TeacherNotifications'
 import TeacherDashboard from '@/components/teacher/TeacherDashboard'
 import Wellbeing from '@/components/wellbeing/Wellbeing'
 import PomodoroTimer from '@/components/pomodoro/PomodoroTimer'
@@ -57,6 +58,7 @@ import StudyNotes from '@/components/notes/StudyNotes'
 import CourseCatalog from '@/components/courses/CourseCatalog'
 import StudyPlanner from '@/components/planner/StudyPlanner'
 import ProfileSettings from '@/components/profile/ProfileSettings'
+import TeacherProfileSettings from '@/components/profile/TeacherProfileSettings'
 import DiscussionForum from '@/components/forum/DiscussionForum'
 import ResourceLibrary from '@/components/resources/ResourceLibrary'
 import GradeTracker from '@/components/grades/GradeTracker'
@@ -87,7 +89,7 @@ const navItems: { key: PageKey; label: string; icon: React.ElementType; group: s
   { key: 'grades', label: 'Grade Tracker', icon: GraduationCap, group: 'Analytics' },
 ]
 
-const pageLabels: Record<PageKey, string> = {
+const pageLabels = (isTeacher: boolean): Record<PageKey, string> => ({
   'dashboard': 'Student Growth Dashboard',
   'tutor': 'AI Tutor',
   'quiz': 'AI Quiz Generator',
@@ -96,7 +98,7 @@ const pageLabels: Record<PageKey, string> = {
   'explain-mistake': 'Explain My Mistake',
   'engagement': 'Passive Learning Detection',
   'gamification': 'Gamified Progress',
-  'notifications': 'Smart Notifications',
+  'notifications': isTeacher ? 'Teacher Notifications' : 'Smart Notifications',
   'teacher': 'Teacher Dashboard',
   'wellbeing': 'AI Wellbeing Support',
   'pomodoro': 'Pomodoro Timer',
@@ -104,14 +106,14 @@ const pageLabels: Record<PageKey, string> = {
   'notes': 'Study Notes',
   'courses': 'Course Catalog',
   'planner': 'Study Planner',
-  'profile': 'Profile & Settings',
+  'profile': isTeacher ? 'Teacher Profile' : 'Profile & Settings',
   'forum': 'Discussion Forum',
   'resources': 'Resource Library',
   'grades': 'Grade Tracker',
-}
+})
 
 // --- Notification mock data ---
-const mockNotifications = [
+const mockStudentNotifications = [
   {
     id: 'n1',
     icon: MessageSquare,
@@ -138,8 +140,68 @@ const mockNotifications = [
   },
 ]
 
+const mockTeacherNotifications = [
+  {
+    id: 'tn1',
+    icon: CheckCircle2,
+    iconColor: 'text-teal-500',
+    title: 'Fatima Rahman submitted Database Design Project',
+    timeAgo: '15 min ago',
+    read: false,
+  },
+  {
+    id: 'tn2',
+    icon: AlertTriangle,
+    iconColor: 'text-amber-500',
+    title: '3 students scored below 40% in CSE-423',
+    timeAgo: '1 hour ago',
+    read: false,
+  },
+  {
+    id: 'tn3',
+    icon: MessageSquare,
+    iconColor: 'text-emerald-500',
+    title: 'Tasnim Ahmed replied to your forum post',
+    timeAgo: '3 hours ago',
+    read: false,
+  },
+]
+
 // --- Quick Stats Section ---
 function QuickStats() {
+  const { currentUser } = useAppStore()
+  const isTeacher = currentUser?.role === 'teacher'
+
+  if (isTeacher) {
+    return (
+      <div className="px-3 pb-2">
+        <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/40 p-2.5">
+          <div className="flex flex-col items-center gap-0.5 py-1">
+            <div className="flex items-center gap-1">
+              <Users className="w-3.5 h-3.5 text-teal-500" />
+              <span className="text-sm font-bold text-teal-600 dark:text-teal-400">156</span>
+            </div>
+            <span className="text-[9px] text-muted-foreground font-medium">Students</span>
+          </div>
+          <div className="flex flex-col items-center gap-0.5 py-1">
+            <div className="flex items-center gap-1">
+              <BookOpen className="w-3.5 h-3.5 text-emerald-500" />
+              <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">4</span>
+            </div>
+            <span className="text-[9px] text-muted-foreground font-medium">Courses</span>
+          </div>
+          <div className="flex flex-col items-center gap-0.5 py-1">
+            <div className="flex items-center gap-1">
+              <Star className="w-3.5 h-3.5 text-amber-500" />
+              <span className="text-sm font-bold text-amber-600 dark:text-amber-400">4.7</span>
+            </div>
+            <span className="text-[9px] text-muted-foreground font-medium">Rating</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="px-3 pb-2">
       <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/40 p-2.5">
@@ -192,6 +254,10 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
 
   // Filter nav items based on user role
   const isTeacher = currentUser?.role === 'teacher'
+  const roleLabels: Partial<Record<PageKey, string>> = isTeacher ? {
+    'notifications': 'Teacher Notifications',
+    'profile': 'Teacher Profile',
+  } : {}
   const filteredNavItems = isTeacher
     ? navItems.filter(n => n.key === 'teacher' || n.key === 'profile' || n.key === 'notifications')
     : navItems.filter(n => n.key !== 'teacher')
@@ -275,7 +341,7 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
                           'w-4 h-4 shrink-0 transition-colors duration-200',
                           isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground',
                         )} />
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate">{roleLabels[item.key] || item.label}</span>
                       </Button>
                     )
 
@@ -286,7 +352,7 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
                             {button}
                           </TooltipTrigger>
                           <TooltipContent side="right" sideOffset={8}>
-                            <p>{item.label}</p>
+                            <p>{roleLabels[item.key] || item.label}</p>
                           </TooltipContent>
                         </Tooltip>
                       )
@@ -569,8 +635,10 @@ function MobileTabBar() {
 
 // --- Notification Bell with Dropdown ---
 function NotificationBell() {
-  const { setActivePage } = useAppStore()
-  const [notifications, setNotifications] = useState(mockNotifications)
+  const { setActivePage, currentUser } = useAppStore()
+  const isTeacher = currentUser?.role === 'teacher'
+  const initialNotifs = isTeacher ? mockTeacherNotifications : mockStudentNotifications
+  const [notifications, setNotifications] = useState(initialNotifs)
   const unreadCount = notifications.filter(n => !n.read).length
 
   const markAsRead = useCallback((id: string) => {
@@ -757,7 +825,12 @@ export default function Home() {
   const resolvedPage = isTeacher
     ? (activePage !== 'teacher' && activePage !== 'profile' && activePage !== 'notifications' ? 'teacher' : activePage)
     : (activePage === 'teacher' ? 'dashboard' : activePage)
-  const ActiveComponent = pageComponents[resolvedPage]
+  // Use role-specific components for notifications and profile
+  const ActiveComponent = isTeacher && resolvedPage === 'notifications'
+    ? TeacherNotifications
+    : isTeacher && resolvedPage === 'profile'
+      ? TeacherProfileSettings
+      : pageComponents[resolvedPage]
 
   return (
     <div className="h-screen flex overflow-hidden bg-background">
@@ -805,7 +878,7 @@ export default function Home() {
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage className="font-medium">{pageLabels[resolvedPage]}</BreadcrumbPage>
+                <BreadcrumbPage className="font-medium">{pageLabels(isTeacher)[resolvedPage]}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -814,7 +887,7 @@ export default function Home() {
           <div className="flex-1 min-w-0 sm:hidden">
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-amber-500 shrink-0" />
-              <h2 className="text-sm font-semibold truncate">{pageLabels[resolvedPage]}</h2>
+              <h2 className="text-sm font-semibold truncate">{pageLabels(isTeacher)[resolvedPage]}</h2>
             </div>
           </div>
 
