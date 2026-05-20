@@ -190,7 +190,12 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
     setCurrentUser(null)
   }
 
-  const groups = [...new Set(navItems.map(n => n.group))]
+  // Filter nav items based on user role
+  const isTeacher = currentUser?.role === 'teacher'
+  const filteredNavItems = isTeacher
+    ? navItems.filter(n => n.key === 'teacher' || n.key === 'profile' || n.key === 'notifications')
+    : navItems
+  const groups = [...new Set(filteredNavItems.map(n => n.group))]
 
   return (
     <div className="flex flex-col h-full">
@@ -231,7 +236,7 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
                 )}
               </div>
               <div className="space-y-0.5">
-                {navItems
+                {filteredNavItems
                   .filter(n => n.group === group)
                   .map(item => {
                     const Icon = item.icon
@@ -747,7 +752,10 @@ export default function Home() {
     return <AuthPage />
   }
 
-  const ActiveComponent = pageComponents[activePage]
+  // Force teachers to teacher dashboard if they somehow land elsewhere
+  const isTeacher = currentUser?.role === 'teacher'
+  const resolvedPage = isTeacher && activePage !== 'teacher' && activePage !== 'profile' && activePage !== 'notifications' ? 'teacher' : activePage
+  const ActiveComponent = pageComponents[resolvedPage]
 
   return (
     <div className="h-screen flex overflow-hidden bg-background">
@@ -787,15 +795,15 @@ export default function Home() {
               <BreadcrumbItem>
                 <BreadcrumbLink
                   className="cursor-pointer hover:text-emerald-600 dark:hover:text-emerald-400"
-                  onClick={() => setActivePage('dashboard')}
+                  onClick={() => setActivePage(isTeacher ? 'teacher' : 'dashboard')}
                 >
-                  <LayoutDashboard className="w-3.5 h-3.5 inline mr-1" />
-                  Home
+                  {isTeacher ? <GraduationCap className="w-3.5 h-3.5 inline mr-1" /> : <LayoutDashboard className="w-3.5 h-3.5 inline mr-1" />}
+                  {isTeacher ? 'Dashboard' : 'Home'}
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage className="font-medium">{pageLabels[activePage]}</BreadcrumbPage>
+                <BreadcrumbPage className="font-medium">{pageLabels[resolvedPage]}</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
@@ -804,12 +812,13 @@ export default function Home() {
           <div className="flex-1 min-w-0 sm:hidden">
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-amber-500 shrink-0" />
-              <h2 className="text-sm font-semibold truncate">{pageLabels[activePage]}</h2>
+              <h2 className="text-sm font-semibold truncate">{pageLabels[resolvedPage]}</h2>
             </div>
           </div>
 
           <div className="flex items-center gap-1">
-            {/* Search Trigger */}
+            {/* Search Trigger - hidden for teachers */}
+            {!isTeacher && <>
             <Button
               variant="outline"
               className="hidden md:flex items-center gap-2 h-9 px-3 text-muted-foreground font-normal rounded-lg border-dashed hover:border-solid hover:bg-accent"
@@ -836,6 +845,7 @@ export default function Home() {
             >
               <Search className="w-4 h-4" />
             </Button>
+            </>}
 
             {/* Notification Bell with Dropdown */}
             <NotificationBell />
@@ -847,7 +857,7 @@ export default function Home() {
           <ScrollArea className="h-full">
             <AnimatePresence mode="wait">
               <motion.div
-                key={activePage}
+                key={resolvedPage}
                 initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
                 animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                 exit={{ opacity: 0, y: -8, filter: 'blur(2px)' }}
@@ -861,19 +871,19 @@ export default function Home() {
         </main>
       </div>
 
-      {/* Quick Actions FAB - hidden on mobile (bottom tab bar takes its place) */}
-      <div className="hidden md:block">
+      {/* Quick Actions FAB - hidden for teachers and on mobile */}
+      {!isTeacher && <div className="hidden md:block">
         <QuickActionsFab />
-      </div>
+      </div>}
 
-      {/* Mobile Bottom Tab Bar */}
-      <MobileTabBar />
+      {/* Mobile Bottom Tab Bar - hidden for teachers */}
+      {!isTeacher && <MobileTabBar />}
 
-      {/* Search Command Palette */}
-      <SearchCommand />
+      {/* Search Command Palette - hidden for teachers */}
+      {!isTeacher && <SearchCommand />}
 
-      {/* Onboarding Tour */}
-      <OnboardingTour />
+      {/* Onboarding Tour - hidden for teachers */}
+      {!isTeacher && <OnboardingTour />}
     </div>
   )
 }
