@@ -512,3 +512,126 @@ The RESNOR EdTech platform has grown from 17 to 20 feature modules with 3 new co
 8. Add Resource Library API with file management
 9. Add Grade Tracker API with semester/course persistence
 10. Test dark mode thoroughly across all 20 pages
+
+---
+Task ID: 12
+Agent: Main Orchestrator
+Task: Build Login/Registration system with student & teacher roles
+
+Work Log:
+- Updated Prisma schema: Added passwordHash, studentId, institution, bio fields to User model; Created AuthSession model (userId, token, expiresAt)
+- Pushed schema to SQLite DB and regenerated Prisma client
+- Created src/stores/auth.ts: Zustand auth store with user/token state, hydrate (session check), login, logout, localStorage persistence
+- Created src/app/api/auth/register/route.ts: POST registration endpoint with validation, password hashing (SHA-256), duplicate email check, auto-creates streak + engagement records for new students
+- Created src/app/api/auth/login/route.ts: POST login endpoint with email lookup, password verification, session token generation, old session cleanup
+- Created src/app/api/auth/session/route.ts: GET session validation endpoint with token lookup, session expiry extension (30-day rolling)
+- Created src/app/api/auth/logout/route.ts: POST logout endpoint that deletes the auth session
+- Created src/components/auth/AuthPage.tsx: Full login/registration UI with:
+  - Split-screen layout (branding panel on left, form on right)
+  - Animated background blobs and grid pattern on branding panel
+  - Feature highlights (AI Tutoring, Growth Analytics, Gamified Learning) with staggered animations
+  - Stats bar (10K+ Students, 500+ Courses, 95% Satisfaction)
+  - Login/Register toggle with animated sliding indicator
+  - Role selection cards (Student/Teacher) with check animation and color coding
+  - Email & password fields with icon prefixes and show/hide toggle
+  - Password strength meter (5 segments: Very Weak → Very Strong)
+  - Confirm password with match indicator
+  - Conditional fields: Student ID for students, Department for teachers
+  - Terms & conditions checkbox
+  - Demo credential autofill buttons (Student: rafiq@diu.edu.bd, Teacher: dr.khan@diu.edu.bd)
+  - Remember me checkbox
+  - Error message display with animation
+  - Loading states with spinner
+  - Mobile responsive: full-width form with branding header on small screens
+  - Dark mode support with theme toggle
+- Updated src/stores/app.ts: Removed hardcoded currentUser (now starts as null)
+- Updated src/app/page.tsx:
+  - Added auth gate: checks isAuthenticated before rendering main app
+  - Loading spinner with rotating logo while hydrating auth state
+  - Shows AuthPage when not authenticated
+  - Dynamic sidebar user section: shows actual user name and role from auth store
+  - Added logout button (LogOut icon) to sidebar footer next to theme toggle
+  - Logout calls API to delete session, then clears auth state and currentUser
+- Created prisma/seed-auth.ts: Seeds 4 demo users (2 students + 1 teacher + 1 new student) with hashed passwords
+- API testing: Login API returns user+token correctly, Register API creates user+token, both verified via curl
+
+Stage Summary:
+- 1 new component: src/components/auth/AuthPage.tsx (~580 lines)
+- 1 new store: src/stores/auth.ts
+- 4 new API routes: register, login, session, logout
+- 2 updated models: User (5 new fields), AuthSession (new)
+- 1 new seed script: prisma/seed-auth.ts
+- Updated: page.tsx (auth gate, dynamic user, logout button), stores/app.ts (null currentUser)
+- Lint passes clean (0 errors, 0 warnings)
+- API tested and verified working via curl
+
+---
+
+## Current Project Status
+
+### Status: STABLE & GROWING (20 features + Auth System)
+The RESNOR EdTech platform now has a complete login/registration system with student and teacher role selection, session management, and 20 feature modules behind the auth gate.
+
+### Platform Overview
+- **20 Feature Pages**: Dashboard, AI Tutor, Quiz Generator, CGPA Prediction, Digital Twin, Explain My Mistake, Engagement Tracker, Gamification, Notifications, Teacher Dashboard, Wellbeing Support, Pomodoro Timer, Peer Leaderboard, Study Notes, Course Catalog, Study Planner, Profile & Settings, Discussion Forum, Resource Library, Grade Tracker
+- **17+ API Endpoints**: REST APIs for all features + auth system (register, login, session, logout)
+- **19 Database Models**: Prisma ORM with SQLite (18 original + AuthSession)
+- **UI Components**: shadcn/ui + framer-motion + recharts
+- **Authentication**: Custom JWT-like session tokens with SHA-256 password hashing
+- **Color Palette**: emerald, teal, amber, rose (no indigo/blue)
+
+### Completed Modifications (This Round)
+
+**Authentication System:**
+1. Login page with email/password, role selection (Student/Teacher), remember me, forgot password link
+2. Registration page with full name, email, password strength meter, confirm password, role selection, conditional fields (Student ID / Department)
+3. Session management with 30-day rolling expiry tokens
+4. Logout with server-side session cleanup
+5. Auth gate on main app - unauthenticated users see login/register page
+6. Dynamic sidebar user section showing logged-in user name and role
+7. Demo account autofill for quick testing
+8. 4 pre-seeded demo users with hashed passwords
+
+**Styling (Auth Pages):**
+9. Split-screen layout with gradient branding panel
+10. Animated background blobs and grid pattern
+11. Feature highlights with staggered entrance animations
+12. Role selection cards with color-coded borders and check badges
+13. Password strength meter with 5-segment gradient indicator
+14. Animated login/register tab switcher with sliding background
+15. Error messages with slide-in animation
+16. Loading spinner on submit buttons
+17. Mobile responsive full-width auth form with branding header
+
+### Verification Results
+- `bun run lint`: 0 errors, 0 warnings
+- Login API tested: returns user + token ✓
+- Register API tested: creates user + token ✓
+- VLM screenshot QA: 8/10 visual quality for login page
+- Dev server compiles and responds 200
+
+### Demo Accounts
+- **Student**: rafiq@diu.edu.bd / demo123
+- **Teacher**: dr.khan@diu.edu.bd / demo123
+- **Student**: fatima@diu.edu.bd / demo123
+- **Student**: tasnim@diu.edu.bd / demo123
+
+### Unresolved Issues & Risks
+1. **Dev Server Stability**: Next.js dev server dies after ~2 requests in sandbox (NOT a code bug)
+2. **API Integration Not Wired**: Frontend components use mock data; API endpoints exist but aren't connected to frontend
+3. **No Real-time Updates**: No WebSocket for live data
+4. **Dark Mode**: ThemeProvider set up but not thoroughly tested across all pages
+5. **No Password Recovery**: "Forgot password?" link is UI-only (no backend)
+6. **No Email Verification**: Registration doesn't send verification email
+
+### Priority Recommendations for Next Phase
+1. Connect frontend components to existing API endpoints (fetch real data from Prisma)
+2. Wire AI Tutor to actual LLM API via z-ai-web-dev-sdk
+3. Add WebSocket mini-service for live notifications
+4. Add password recovery flow (email-based reset)
+5. Add email verification on registration
+6. Test dark mode thoroughly across all 20 pages
+7. Performance optimization: lazy loading for heavy components (recharts)
+8. Add Discussion Forum API with Prisma CRUD
+9. Add Resource Library API with file management
+10. Mobile responsiveness testing on actual devices

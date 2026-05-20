@@ -44,12 +44,6 @@ export const useAppStore = create<AppState>((set) => ({
   sidebarOpen: false,
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-  currentUser: {
-    id: 'stu_001',
-    name: 'Rafiq Ahmed',
-    email: 'rafiq@diu.edu.bd',
-    role: 'student',
-    avatar: '',
-  },
+  currentUser: null,
   setCurrentUser: (user) => set({ currentUser: user }),
 }))

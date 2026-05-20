@@ -1,6 +1,8 @@
 'use client'
 
+import { useEffect } from 'react'
 import { useAppStore, type PageKey } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -29,12 +31,13 @@ import {
   CheckCheck, MessageSquare, Award,
   Timer, Users, StickyNote,
   Library, CalendarDays, UserCircle, Settings,
-  FolderOpen,
+  FolderOpen, LogOut,
 } from 'lucide-react'
 import { useState, useSyncExternalStore, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import SearchCommand from '@/components/SearchCommand'
 import OnboardingTour from '@/components/OnboardingTour'
+import AuthPage from '@/components/auth/AuthPage'
 
 // Feature imports
 import GrowthDashboard from '@/components/dashboard/GrowthDashboard'
@@ -169,7 +172,23 @@ function QuickStats() {
 // --- Sidebar Content ---
 function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () => void; showTooltips?: boolean }) {
   const { activePage, setActivePage } = useAppStore()
+  const { currentUser, setCurrentUser } = useAppStore()
+  const { logout } = useAuthStore()
   const { theme, setTheme } = useTheme()
+
+  const handleLogout = async () => {
+    try {
+      const token = localStorage.getItem('resnor_token')
+      if (token) {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      }
+    } catch { /* ignore */ }
+    logout()
+    setCurrentUser(null)
+  }
 
   const groups = [...new Set(navItems.map(n => n.group))]
 
@@ -294,25 +313,34 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
         >
           <Avatar className="w-8 h-8 ring-2 ring-emerald-500/20">
             <AvatarFallback className="text-xs bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
-              RA
+              {currentUser ? currentUser.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() : 'U'}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">Rafiq Ahmed</p>
-            <p className="text-[10px] text-muted-foreground truncate">CSE-331 • DIU</p>
+            <p className="text-sm font-medium truncate">{currentUser?.name || 'User'}</p>
+            <p className="text-[10px] text-muted-foreground truncate">
+              {currentUser?.role === 'teacher' ? 'Teacher' : currentUser?.studentId || 'Student'}
+            </p>
           </div>
           <Settings className="w-3.5 h-3.5 text-muted-foreground" />
         </button>
         <div className="flex items-center justify-between mt-2 px-2">
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              className="w-6 h-6 rounded flex items-center justify-center hover:bg-muted transition-colors"
+            >
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-teal-600" />}
+            </button>
+            <button
+              onClick={handleLogout}
+              className="w-6 h-6 rounded flex items-center justify-center hover:bg-rose-500/10 text-muted-foreground hover:text-rose-500 transition-colors"
+              title="Sign out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
           <span className="text-[10px] text-muted-foreground">Theme</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-teal-600" />}
-          </Button>
         </div>
       </div>
     </div>
@@ -683,24 +711,40 @@ const pageComponents: Record<PageKey, React.ComponentType> = {
 }
 
 export default function Home() {
-  const { activePage, sidebarOpen, setSidebarOpen, toggleSidebar, setActivePage } = useAppStore()
+  const { activePage, sidebarOpen, setSidebarOpen, toggleSidebar, setActivePage, currentUser } = useAppStore()
+  const { isAuthenticated, isLoading, hydrate } = useAuthStore()
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   )
 
-  if (!mounted) {
+  // Hydrate auth state on mount
+  useEffect(() => {
+    hydrate()
+  }, [hydrate])
+
+  // Show loading spinner
+  if (!mounted || isLoading) {
     return (
       <div className="h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center animate-pulse shadow-lg shadow-emerald-500/20">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+            className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20"
+          >
             <GraduationCap className="w-7 h-7 text-white" />
-          </div>
+          </motion.div>
           <p className="text-sm text-muted-foreground font-medium">Loading RESNOR...</p>
         </div>
       </div>
     )
+  }
+
+  // Show auth page if not authenticated
+  if (!isAuthenticated) {
+    return <AuthPage />
   }
 
   const ActiveComponent = pageComponents[activePage]

@@ -8,23 +8,38 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  role      String   @default("student") // student, teacher
-  avatar    String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  role         String   @default("student") // student, teacher
+  avatar       String?
+  passwordHash String?
+  studentId    String?  // e.g. CSE-331
+  institution  String?
+  bio          String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  materialProgress MaterialProgress[]
-  quizAttempts     QuizAttempt[]
-  chatSessions     ChatSession[]
-  streak           Streak?
-  earnedBadges     EarnedBadge[]
-  notifications    Notification[]
-  telemetryRecords TelemetryRecord[]
-  engagementScore  EngagementScore?
+  materialProgress  MaterialProgress[]
+  quizAttempts      QuizAttempt[]
+  chatSessions      ChatSession[]
+  streak            Streak?
+  earnedBadges      EarnedBadge[]
+  notifications     Notification[]
+  telemetryRecords  TelemetryRecord[]
+  engagementScore   EngagementScore?
   wellbeingCheckins WellbeingCheckin[]
+  authSessions       AuthSession[]
+}
+
+model AuthSession {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Course {
