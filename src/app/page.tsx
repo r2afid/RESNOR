@@ -194,7 +194,7 @@ function SidebarContent({ onNavigate, showTooltips = false }: { onNavigate?: () 
   const isTeacher = currentUser?.role === 'teacher'
   const filteredNavItems = isTeacher
     ? navItems.filter(n => n.key === 'teacher' || n.key === 'profile' || n.key === 'notifications')
-    : navItems
+    : navItems.filter(n => n.key !== 'teacher')
   const groups = [...new Set(filteredNavItems.map(n => n.group))]
 
   return (
@@ -752,9 +752,11 @@ export default function Home() {
     return <AuthPage />
   }
 
-  // Force teachers to teacher dashboard if they somehow land elsewhere
+  // Force teachers to teacher dashboard; block students from teacher page
   const isTeacher = currentUser?.role === 'teacher'
-  const resolvedPage = isTeacher && activePage !== 'teacher' && activePage !== 'profile' && activePage !== 'notifications' ? 'teacher' : activePage
+  const resolvedPage = isTeacher
+    ? (activePage !== 'teacher' && activePage !== 'profile' && activePage !== 'notifications' ? 'teacher' : activePage)
+    : (activePage === 'teacher' ? 'dashboard' : activePage)
   const ActiveComponent = pageComponents[resolvedPage]
 
   return (

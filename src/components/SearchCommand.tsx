@@ -17,6 +17,7 @@ import {
   MessageSquare, FolderOpen,
 } from 'lucide-react'
 import { useAppStore, type PageKey } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 
 interface SearchableItem {
   key: PageKey
@@ -68,6 +69,11 @@ export default function SearchCommand() {
   const [open, setOpen] = useState(false)
   const [recent] = useState(recentSearches)
   const { setActivePage } = useAppStore()
+  const { currentUser } = useAuthStore()
+  const isTeacher = currentUser?.role === 'teacher'
+  const visibleItems = isTeacher
+    ? searchableItems.filter(i => i.key === 'teacher' || i.key === 'profile' || i.key === 'notifications')
+    : searchableItems.filter(i => i.key !== 'teacher')
 
   const handleSelect = useCallback((key: PageKey) => {
     setActivePage(key)
@@ -118,7 +124,7 @@ export default function SearchCommand() {
 
         {/* Features */}
         <CommandGroup heading="Features">
-          {searchableItems.map((item) => {
+          {visibleItems.map((item) => {
             const Icon = item.icon
             return (
               <CommandItem
